@@ -9,8 +9,13 @@ let tca: (Package.Dependency, Target.Dependency) = (
     .product(name: "ComposableArchitecture", package: "swift-composable-architecture")
 )
 
+let sharing: (Package.Dependency, Target.Dependency) = (
+    .package(url: "https://github.com/pointfreeco/swift-sharing", from: "2.0.0"),
+    .product(name: "Sharing", package: "swift-sharing")
+)
+
 // First-party packages
-let appSettings: (Package.Dependency, Target.Dependency) = (
+let legacyAppSettings: (Package.Dependency, Target.Dependency) = (
     .package(path: "../Services"),
     .product(name: "AppSettings", package: "Services")
 )
@@ -18,6 +23,11 @@ let appSettings: (Package.Dependency, Target.Dependency) = (
 let connectionManager: (Package.Dependency, Target.Dependency) = (
     .package(path: "../Services"),
     .product(name: "ConnectionManager", package: "Services")
+)
+
+let constants: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "Constants", package: "ServicesMutual")
 )
 
 let messageModels: (Package.Dependency, Target.Dependency) = (
@@ -37,7 +47,8 @@ let uiComponents: (Package.Dependency, Target.Dependency) = (
 
 let dependencyPackages = [
     tca,
-    messageModels,
+    sharing,
+    messageModels, // also covers constants (same ServicesMutual package)
     uiComponents
 ]
 
@@ -71,29 +82,28 @@ let dependencies: [(Product, Target)] = [
         .target(
             name: "ConnectionManagerClient",
             dependencies: [
-                tca.1,
-                appSettings.1,
-                connectionManager.1
+                tca.1
             ],
             path: "Sources/Dependencies/ConnectionManagerClient"
         )
     )
 ]
 
-let features: [(Product, Target)] = [
+let persistence: [(Product, Target)] = [
     (
-        .library(name: "Proxy", targets: ["Proxy"]),
+        .library(name: "AppSettingsCore", targets: ["AppSettingsCore"]),
         .target(
-            name: "Proxy",
+            name: "AppSettingsCore",
             dependencies: [
-                tca.1,
-                theme.1,
-                "Components",
+                sharing.1,
+                constants.1
             ],
-            path: "Sources/Features/Settings/Proxy"
+            path: "Sources/Persistence/AppSettings"
         )
     )
 ]
+
+let features: [(Product, Target)] = []
 
 let package = Package(
     name: "modules",
@@ -104,10 +114,12 @@ let package = Package(
     products:
         libraries.map(\.0)
         + dependencies.map(\.0)
+        + persistence.map(\.0)
         + features.map(\.0),
     dependencies: dependencyPackages.map(\.0),
     targets:
         libraries.map(\.1)
         + dependencies.map(\.1)
+        + persistence.map(\.1)
         + features.map(\.1),
 )

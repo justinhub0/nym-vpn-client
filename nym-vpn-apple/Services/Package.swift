@@ -41,7 +41,7 @@ let package = Package(
         .package(name: "NymVPNLib", path: "../NymVPNLib"),
         .package(name: "Theme", path: "../Theme"),
         .package(url: "https://github.com/apple/swift-log", from: "1.5.4"),
-        .package(url: "https://github.com/getsentry/sentry-cocoa", from: "8.46.0")
+        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMinor(from: "8.57.0"))
     ],
     targets: [
         .target(
