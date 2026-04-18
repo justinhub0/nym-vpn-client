@@ -45,11 +45,23 @@ let uiComponents: (Package.Dependency, Target.Dependency) = (
     .product(name: "UIComponents", package: "UIComponents")
 )
 
+let servicesMacOS: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMacOS"),
+    .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS]))
+)
+
+let nymVPNRpc: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../NymVPNRpc"),
+    .product(name: "NymVPNRpc", package: "NymVPNRpc", condition: .when(platforms: [.macOS]))
+)
+
 let dependencyPackages = [
     tca,
     sharing,
-    messageModels, // also covers constants (same ServicesMutual package)
-    uiComponents
+    messageModels, // also covers constants, connectionTypes, tunnelStatus (same ServicesMutual package)
+    uiComponents,
+    servicesMacOS,
+    nymVPNRpc
 ]
 
 let libraries: [(Product, Target)] = [
@@ -85,6 +97,21 @@ let dependencies: [(Product, Target)] = [
                 tca.1
             ],
             path: "Sources/Dependencies/ConnectionManagerClient"
+        )
+    ),
+    (
+        .library(name: "GRPCManagerClient", targets: ["GRPCManagerClient"]),
+        .target(
+            name: "GRPCManagerClient",
+            dependencies: [
+                tca.1,
+                servicesMacOS.1,
+                nymVPNRpc.1,
+                .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
+                .product(name: "TunnelStatus", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
+                .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+            ],
+            path: "Sources/Dependencies/GRPCManagerClient"
         )
     )
 ]
