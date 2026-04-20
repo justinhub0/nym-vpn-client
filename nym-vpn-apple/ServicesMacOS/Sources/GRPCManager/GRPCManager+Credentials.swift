@@ -1,78 +1,37 @@
-import NymVPNRpc
-import Constants
 import ConnectionTypes
-import ErrorReason
+import NymVPNRpc
 
 extension GRPCManager {
     public func storeAccount(with request: StoreAccountRequest) async throws {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.storeAccount(request: request)
-        }.value
+        try await grpcManager.storeAccount(request)
     }
 
     public func forgetAccount() async throws {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.forgetAccount()
-        }.value
+        try await grpcManager.forgetAccount()
     }
 
     public func isAccountStored() async throws -> Bool {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.isAccountStored() ?? false
-        }.value
+        try await grpcManager.isAccountStored()
     }
 
     public func accountSummary() async throws -> AccountSummary? {
-        try await Task.detached { [weak self] in
-            guard let summary = try await self?.rpcClient?.getAccountSummary() else { return nil }
-            let innerSub = summary.subscription?.subscription
-            return AccountSummary(
-                validUntilTimeInterval: innerSub?.validUntilUtc,
-                trafficUsedGb: summary.trafficUsedGb,
-                trafficLimitGb: summary.trafficLimitGb,
-                trafficResetTimeInterval: summary.trafficResetTime,
-                accountAddress: summary.accountAddr,
-                cannonicalAccountAddress: summary.canonicalAccountAddr,
-                accountAuthMethod: summary.authMethods.map { AccountAuthMethod(vpnAccountMethod: $0) },
-                isLinked: summary.isLinked(),
-                isActive: summary.isSubscriptionActive(),
-                isAutoRenewEnabled: innerSub?.isRecurring ?? false,
-                subscription: summary.subscription.map { Subscription(from: $0) }
-            )
-        }.value
+        try await grpcManager.accountSummary()
     }
 
     public func accountLinks(for locale: String) async throws -> (account: String?, signIn: String?, signUp: String?) {
-        try await Task.detached { [weak self] in
-            guard let links = try await self?.rpcClient?.getAccountLinks(locale: locale) else { return ("", "", "")}
-            return (links.account, links.signIn, links.signUp)
-        }.value
+        try await grpcManager.accountLinks(locale)
     }
 
     public func privyLogin(locale: String, name: String, kind: NymDeeplinkKind) async throws -> String? {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.getDeeplink(
-                params:
-                    GetDeeplinkParams(
-                        client: .desktop,
-                        locale: locale,
-                        kind: kind.deeplinkKind,
-                        name: name
-                    )
-            )
-        }.value
+        try await grpcManager.privyLogin(locale, name, kind)
     }
 
     public func storePrivyAccount(with callbackURLString: String) async throws {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.deeplinkStoreAccount(deeplinkCallbackUrl: callbackURLString)
-        }.value
+        try await grpcManager.storePrivyAccount(callbackURLString)
     }
 
     public func handleSubscriptionPayment() async throws {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.handleSubscriptionPayment()
-        }.value
+        try await grpcManager.handleSubscriptionPayment()
     }
 
     public func autologin(
@@ -80,18 +39,6 @@ extension GRPCManager {
         name: String,
         deeplinkKind: NymDeeplinkKind
     ) async throws -> (url: String, pinCode: String)? {
-        try await Task.detached { [weak self] in
-            guard let result = try await self?.rpcClient?.getAutologinDeeplink(
-                params: GetDeeplinkParams(
-                    client: .desktop,
-                    locale: locale,
-                    kind: deeplinkKind.deeplinkKind,
-                    name: name
-                )
-            ) else {
-                return nil
-            }
-            return (url: result.url, pinCode: result.pinCode)
-        }.value
+        try await grpcManager.autologin(locale, name, deeplinkKind)
     }
 }

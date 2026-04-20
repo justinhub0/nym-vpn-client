@@ -1,7 +1,8 @@
 #if os(macOS)
+import ConnectionTypes
 import Dependencies
 import DependenciesMacros
-import ConnectionTypes
+import Foundation
 import MessageModels
 import NymVPNRpc
 import TunnelStatus

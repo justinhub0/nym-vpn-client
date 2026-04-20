@@ -1,32 +1,20 @@
-import Foundation
-import Combine
-import NymLogger
-import SwiftUI
-import ServiceManagement
-import ErrorReason
-import NymVPNRpc
-import Logging
 import AppVersionProvider
-import Constants
+import Combine
 import ConnectionTypes
+import Dependencies
+import Foundation
+import GRPCManagerClient
+import NymVPNRpc
 import TunnelStatus
 
-let RPC_RECONNECT_DELAY = Duration.seconds(5)
-
 @MainActor public final class GRPCManager: ObservableObject {
-    private var cancellables = Set<AnyCancellable>()
-    private var listenToEventsObserver: StreamObserver?
+    @Dependency(\.grpcManager) var grpcManager
 
     public static let shared = GRPCManager()
 
-    let logger = Logger(label: "GRPC Manager")
-    // TODO: create actor
-    var rpcClient: RpcClient?
-    var versionPingTask: Task<Void, Never>?
-
     @Published public var isServing = false
     @Published public var tunnelStatus: TunnelStatus = .unknown
-    @Published public var errorReason: Error?
+    @Published public var errorReason: (any Error)?
     @Published public var connectedDate: Date?
     @Published public var connectionRetryAttempt: Int?
     @Published public var tunnelConnectingState: TunnelConnectingState?
@@ -48,75 +36,25 @@ let RPC_RECONNECT_DELAY = Duration.seconds(5)
     }
 
     func setup() {
-        Task { @MainActor in
-            try? await configureRpcClient()
-            await pingDaemonInitialStatus()
-        }
-    }
-}
-
-private extension GRPCManager {
-    func configureRpcClient() async throws {
-        do {
-            let rpcClient = try await RpcClient()
-            self.rpcClient = rpcClient
-
-            let newRpcObserver = RPCTunnelObserver()
-            listenToEventsObserver = try await rpcClient.listenToEvents(observer: newRpcObserver)
-
-            Task { [weak self] in
-                for await event in newRpcObserver.stream {
-                    self?.didReceive(event: event)
-                }
-
-                await self?.onDisconnect()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            for await event in self.grpcManager.observe() {
+                self.handle(event: event)
             }
-
-            stopInitialStatusPinger()
-            startDaemonInitialStatusPingerIfNeeded()
-        } catch {
-            let error = (error as? RpcError)?.displayChain() ?? error.localizedDescription
-            logger.error("Failed to connect RpcClient: \(error)")
-            try? await Task.sleep(for: RPC_RECONNECT_DELAY)
-            setup()
         }
     }
 
-    func didReceive(event: TunnelEvent) {
+    private func handle(event: GRPCManagerClient.Event) {
         switch event {
-        case let .newState(tunnelState):
-            Task { @MainActor in
-                updateTunnelStatus(with: tunnelState)
-            }
-        case .mixnetState:
-            Task { @MainActor in }
-        case .configChanged:
-            Task { @MainActor in }
-        case .accountState:
-            Task { @MainActor in }
+        case let .isServingChanged(value): isServing = value
+        case let .tunnelStatusChanged(value): tunnelStatus = value
+        case let .errorReasonChanged(value): errorReason = value
+        case let .connectedDateChanged(value): connectedDate = value
+        case let .connectionRetryAttemptChanged(value): connectionRetryAttempt = value
+        case let .tunnelConnectingStateChanged(value): tunnelConnectingState = value
+        case let .connectionInfoDataChanged(value): connectionInfoData = value
+        case let .networkNameChanged(value): networkName = value
+        case let .daemonVersionChanged(value): daemonVersion = value
         }
-    }
-
-    func onDisconnect() async {
-        logger.warning("🛩️ RPC connection closed")
-
-        isServing = false
-        tunnelStatus = .unknown
-        listenToEventsObserver = nil
-        stopInitialStatusPinger()
-        rpcClient = nil
-
-        try? await Task.sleep(for: RPC_RECONNECT_DELAY)
-        setup()
-    }
-}
-
-// MARK: - Helpers
-private extension String {
-    /// Keep only the first three "."-separated segments (e.g. "1.9.0-beta")
-    var semVerCore: String {
-        let parts = split(separator: ".")
-        guard parts.count >= 3 else { return self }
-        return parts[0...2].joined(separator: ".")
     }
 }

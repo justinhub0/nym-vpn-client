@@ -15,9 +15,11 @@ let package = Package(
         .library(name: "Shell", targets: ["Shell"])
     ],
     dependencies: [
+        .package(path: "../modules"),
         .package(path: "../NymVPNRpc"),
         .package(path: "../ServicesMutual"),
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.4")
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.4"),
+        .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0")
     ],
     targets: [
         .target(
@@ -42,6 +44,8 @@ let package = Package(
                 .product(name: "NymVPNRpc", package: "NymVPNRpc"),
                 .product(name: "NymLogger", package: "ServicesMutual"),
                 .product(name: "TunnelStatus", package: "ServicesMutual"),
+                .product(name: "GRPCManagerClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
                 "Shell"
             ],
             path: "Sources/GRPCManager"

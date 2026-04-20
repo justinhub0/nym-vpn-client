@@ -35,19 +35,9 @@ let messageModels: (Package.Dependency, Target.Dependency) = (
     .product(name: "MessageModels", package: "ServicesMutual")
 )
 
-let theme: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../Theme"),
-    .product(name: "Theme", package: "Theme")
-)
-
-let uiComponents: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../UIComponents"),
-    .product(name: "UIComponents", package: "UIComponents")
-)
-
-let servicesMacOS: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../ServicesMacOS"),
-    .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS]))
+let swiftLog: (Package.Dependency, Target.Dependency) = (
+    .package(url: "https://github.com/apple/swift-log", from: "1.5.4"),
+    .product(name: "Logging", package: "swift-log")
 )
 
 let nymVPNRpc: (Package.Dependency, Target.Dependency) = (
@@ -59,9 +49,8 @@ let dependencyPackages = [
     tca,
     sharing,
     messageModels, // also covers constants, connectionTypes, tunnelStatus (same ServicesMutual package)
-    uiComponents,
-    servicesMacOS,
-    nymVPNRpc
+    nymVPNRpc,
+    swiftLog
 ]
 
 let libraries: [(Product, Target)] = [
@@ -71,19 +60,6 @@ let libraries: [(Product, Target)] = [
             name: "Utils",
             dependencies: [tca.1],
             path: "Sources/Utils"
-        )
-    ),
-    (
-        .library(name: "Components", targets: ["Components"]),
-        .target(
-            name: "Components",
-            dependencies: [
-                tca.1,
-                uiComponents.1,
-                messageModels.1,
-                "Utils"
-            ],
-            path: "Sources/Components"
         )
     )
 ]
@@ -105,11 +81,12 @@ let dependencies: [(Product, Target)] = [
             name: "GRPCManagerClient",
             dependencies: [
                 tca.1,
-                servicesMacOS.1,
                 nymVPNRpc.1,
                 .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
+                .product(name: "ErrorReason", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
                 .product(name: "TunnelStatus", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
-                .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+                .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
+                .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.macOS]))
             ],
             path: "Sources/Dependencies/GRPCManagerClient"
         )
