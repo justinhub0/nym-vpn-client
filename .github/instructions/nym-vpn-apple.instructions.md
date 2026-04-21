@@ -4,7 +4,7 @@ applyTo: "nym-vpn-apple/**"
 
 # The Point-Free Way — `nym-vpn-apple`
 
-This document describes the preferred architecture and coding conventions for the `nym-vpn-apple` codebase. The goal is to move the codebase toward the Point-Free ecosystem of libraries for concise, testable, and composable Swift.
+This document describes the preferred architecture and coding conventions for the `nym-vpn-apple` codebase. The goal is to move the codebase toward the Point-Free ecosystem of libraries for concise, testable, and composable Swift. When performing any task in this directory, consult the relevant `pfw-*` skills — they contain authoritative guidance on how code here should be written. Start with the `pfw` skill to identify which specific skills apply.
 
 ---
 

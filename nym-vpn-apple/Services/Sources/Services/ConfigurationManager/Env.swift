@@ -1,6 +1,3 @@
-public enum Env: String, CaseIterable {
-    case canary
-    case evil
-    case mainnet
-    case sandbox
-}
+import ConfigurationManagerClient
+
+public typealias Env = ConfigurationManagerClient.Env

@@ -45,11 +45,50 @@ let nymVPNRpc: (Package.Dependency, Target.Dependency) = (
     .product(name: "NymVPNRpc", package: "NymVPNRpc", condition: .when(platforms: [.macOS]))
 )
 
+let nymVPNLib: (Package.Dependency, Target.Dependency) = (
+    .package(name: "NymVPNLib", path: "../NymVPNLib"),
+    .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS]))
+)
+
+let appVersionProvider: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "AppVersionProvider", package: "ServicesMutual", condition: .when(platforms: [.iOS]))
+)
+
+let connectionTypes: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+)
+
+let errorReason: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "ErrorReason", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+)
+
+let tunnelStatus: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "TunnelStatus", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+)
+
+let messageModelsMacOS: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
+)
+
+let swiftLogMacOS: (Package.Dependency, Target.Dependency) = (
+    .package(url: "https://github.com/apple/swift-log", from: "1.5.4"),
+    .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.macOS]))
+)
+
 let dependencyPackages = [
     tca,
     sharing,
-    messageModels, // also covers constants, connectionTypes, tunnelStatus (same ServicesMutual package)
+    // messageModels.0 covers all ServicesMutual products:
+    // constants, messageModels, connectionTypes, errorReason, tunnelStatus, appVersionProvider, messageModelsMacOS
+    messageModels,
     nymVPNRpc,
+    nymVPNLib,
+    // swiftLog.0 covers swiftLogMacOS (same swift-log package)
     swiftLog
 ]
 
@@ -82,13 +121,30 @@ let dependencies: [(Product, Target)] = [
             dependencies: [
                 tca.1,
                 nymVPNRpc.1,
-                .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
-                .product(name: "ErrorReason", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
-                .product(name: "TunnelStatus", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
-                .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS])),
-                .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.macOS]))
+                connectionTypes.1,
+                errorReason.1,
+                tunnelStatus.1,
+                messageModelsMacOS.1,
+                swiftLogMacOS.1
             ],
             path: "Sources/Dependencies/GRPCManagerClient"
+        )
+    ),
+    (
+        .library(name: "ConfigurationManagerClient", targets: ["ConfigurationManagerClient"]),
+        .target(
+            name: "ConfigurationManagerClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                constants.1,
+                appVersionProvider.1,
+                nymVPNLib.1,
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
+                swiftLog.1
+            ],
+            path: "Sources/Dependencies/ConfigurationManagerClient"
         )
     )
 ]

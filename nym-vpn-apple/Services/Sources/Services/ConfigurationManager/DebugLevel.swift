@@ -1,4 +1,3 @@
-public enum DebugLevel: String {
-    case debug
-    case info
-}
+import ConfigurationManagerClient
+
+public typealias DebugLevel = ConfigurationManagerClient.DebugLevel

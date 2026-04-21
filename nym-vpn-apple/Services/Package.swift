@@ -35,13 +35,15 @@ let package = Package(
         .library(name: "TunnelMixnet", targets: ["TunnelMixnet"])
     ],
     dependencies: [
+        .package(path: "../modules"),
         .package(path: "../ServicesIOS"),
         .package(path: "../ServicesMacOS"),
         .package(path: "../ServicesMutual"),
         .package(name: "NymVPNLib", path: "../NymVPNLib"),
         .package(name: "Theme", path: "../Theme"),
         .package(url: "https://github.com/apple/swift-log", from: "1.5.4"),
-        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMinor(from: "8.57.0"))
+        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMinor(from: "8.57.0")),
+        .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0")
     ],
     targets: [
         .target(
@@ -60,14 +62,11 @@ let package = Package(
         .target(
             name: "ConfigurationManager",
             dependencies: [
+                .product(name: "ConfigurationManagerClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
                 "AppSettings",
-                .product(name: "AppVersionProvider", package: "ServicesMutual"),
-                .product(name: "Constants", package: "ServicesMutual"),
                 "Device",
-                .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS])),
-                .product(name: "NymLogger", package: "ServicesMutual"),
-                .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS])),
-                "PathManager"
+                .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS]))
             ],
             path: "Sources/Services/ConfigurationManager"
         ),
