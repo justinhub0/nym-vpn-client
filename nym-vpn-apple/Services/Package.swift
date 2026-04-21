@@ -85,18 +85,11 @@ let package = Package(
         .target(
             name: "CredentialsManager",
             dependencies: [
-                "AppSettings",
-                .product(name: "AppVersionProvider", package: "ServicesMutual"),
-                "ConfigurationManager",
+                .product(name: "CredentialsManagerClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
                 .product(name: "ConnectionTypes", package: "ServicesMutual"),
-                .product(name: "Constants", package: "ServicesMutual"),
-                .product(name: "ErrorReason", package: "ServicesMutual"),
-                .product(name: "NymLogger", package: "ServicesMutual"),
-                .product(name: "DarwinNotificationCenter", package: "ServicesMutual"),
-                "PathManager",
                 .product(name: "ErrorHandler", package: "ServicesIOS", condition: .when(platforms: [.iOS])),
                 .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS])),
-                .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS])),
                 "Theme"
             ],
             path: "Sources/Services/CredentialsManager"

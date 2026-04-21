@@ -60,6 +60,11 @@ let connectionTypes: (Package.Dependency, Target.Dependency) = (
     .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
 )
 
+let connectionTypesAll: (Package.Dependency, Target.Dependency) = (
+    .package(path: "../ServicesMutual"),
+    .product(name: "ConnectionTypes", package: "ServicesMutual")
+)
+
 let errorReason: (Package.Dependency, Target.Dependency) = (
     .package(path: "../ServicesMutual"),
     .product(name: "ErrorReason", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
@@ -84,7 +89,7 @@ let dependencyPackages = [
     tca,
     sharing,
     // messageModels.0 covers all ServicesMutual products:
-    // constants, messageModels, connectionTypes, errorReason, tunnelStatus, appVersionProvider, messageModelsMacOS
+    // constants, messageModels, connectionTypes, connectionTypesAll, errorReason, tunnelStatus, appVersionProvider, messageModelsMacOS
     messageModels,
     nymVPNRpc,
     nymVPNLib,
@@ -145,6 +150,25 @@ let dependencies: [(Product, Target)] = [
                 swiftLog.1
             ],
             path: "Sources/Dependencies/ConfigurationManagerClient"
+        )
+    ),
+    (
+        .library(name: "CredentialsManagerClient", targets: ["CredentialsManagerClient"]),
+        .target(
+            name: "CredentialsManagerClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                connectionTypesAll.1,
+                constants.1,
+                nymVPNLib.1,
+                .target(name: "ConfigurationManagerClient", condition: .when(platforms: [.iOS])),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
+                errorReason.1,
+                swiftLog.1
+            ],
+            path: "Sources/Dependencies/CredentialsManagerClient"
         )
     )
 ]

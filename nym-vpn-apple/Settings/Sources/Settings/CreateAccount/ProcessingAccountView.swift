@@ -37,7 +37,7 @@ public struct ProcessingAccountView: View {
             navigateHomeOrTechnicalOptIns()
         }
         .task {
-            await credentialsManager.updateAccountSummary(force: true, untilActive: true)
+            await credentialsManager.waitUntilActive()
         }
     }
 

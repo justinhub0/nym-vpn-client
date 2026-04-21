@@ -5,7 +5,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public struct VpnSubscription: Codable {
+public struct VpnSubscription: Codable, Sendable {
     public let createdOnUtc: Date?
     public let lastUpdatedUtc: Date?
     public let id: String

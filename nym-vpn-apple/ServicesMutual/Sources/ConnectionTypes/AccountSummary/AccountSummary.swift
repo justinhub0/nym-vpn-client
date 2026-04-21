@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import Theme
 
-public struct AccountSummary: Codable {
+public struct AccountSummary: Codable, Sendable {
     public var validUntilDate: Date?
     public var trafficUsedGb: Int?
     public var trafficLimitGb: Int?
