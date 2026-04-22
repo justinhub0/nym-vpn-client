@@ -28,8 +28,6 @@
 		D92FBA2B2C6B6AB300D743DF /* ConfigurationManager in Frameworks */ = {isa = PBXBuildFile; productRef = D92FBA2A2C6B6AB300D743DF /* ConfigurationManager */; };
 		D92FBA2D2C6B6AB800D743DF /* ConfigurationManager in Frameworks */ = {isa = PBXBuildFile; productRef = D92FBA2C2C6B6AB800D743DF /* ConfigurationManager */; };
 		D9309AF92BC81B7600C387F4 /* TunnelMixnet in Frameworks */ = {isa = PBXBuildFile; productRef = D9309AF82BC81B7600C387F4 /* TunnelMixnet */; };
-		D93214412B84D29200FFDC5E /* Logging in Frameworks */ = {isa = PBXBuildFile; productRef = D93214402B84D29200FFDC5E /* Logging */; };
-		D93214472B84EBEA00FFDC5E /* Logging in Frameworks */ = {isa = PBXBuildFile; productRef = D93214462B84EBEA00FFDC5E /* Logging */; };
 		D93466CB2E57A1F700BEF458 /* NymVPNLib in Frameworks */ = {isa = PBXBuildFile; productRef = D93466CA2E57A1F700BEF458 /* NymVPNLib */; };
 		D93466CD2E57A1FE00BEF458 /* NymVPNLib in Frameworks */ = {isa = PBXBuildFile; productRef = D93466CC2E57A1FE00BEF458 /* NymVPNLib */; };
 		D93551F22F4CED0C007AFE9D /* UINavigationController+SwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93551F12F4CED0C007AFE9D /* UINavigationController+SwipeBack.swift */; };
@@ -391,7 +389,6 @@
 				D9BB53552BAC4AE500917C97 /* Tunnels in Frameworks */,
 				D98E52332D40087A00AE92C3 /* ErrorReason in Frameworks */,
 				D9643C702CEBC90700F6B9A7 /* NotificationMessages in Frameworks */,
-				D93214472B84EBEA00FFDC5E /* Logging in Frameworks */,
 				D954C0B92B51C1CA00C6BAAC /* NetworkExtension.framework in Frameworks */,
 				D9CE3E1B2D525FF0000DD5DD /* TunnelStatus in Frameworks */,
 				D9281C452B877B8800834B53 /* Keychain in Frameworks */,
@@ -406,7 +403,6 @@
 			files = (
 				D94510932F104CD200E2EE5E /* Routes in Frameworks */,
 				D9A1C1292D3E68CF00D33C0F /* NetworkMonitor in Frameworks */,
-				D93214412B84D29200FFDC5E /* Logging in Frameworks */,
 				D968BDCB2B6BC98E003F42E5 /* AppVersionProvider in Frameworks */,
 				D98E52312D4005ED00AE92C3 /* ErrorReason in Frameworks */,
 				D9D381332E7B1683006DAFBB /* FeatureFlagsManager in Frameworks */,
@@ -709,7 +705,6 @@
 			);
 			name = NymMixnetTunnel;
 			packageProductDependencies = (
-				D93214462B84EBEA00FFDC5E /* Logging */,
 				D9281C442B877B8800834B53 /* Keychain */,
 				D9BB53542BAC4AE500917C97 /* Tunnels */,
 				D9309AF82BC81B7600C387F4 /* TunnelMixnet */,
@@ -753,7 +748,6 @@
 				D96740222B56A67A001F6891 /* Tunnels */,
 				D968BDC82B6AEA9D003F42E5 /* AppSettings */,
 				D968BDCA2B6BC98E003F42E5 /* AppVersionProvider */,
-				D93214402B84D29200FFDC5E /* Logging */,
 				D97065E02B8DD44A00C27A9B /* TunnelStatus */,
 				D974C03A2BBED2460011924A /* ConnectionManager */,
 				D9BD6A132BD84EF400B42D6F /* SentryManager */,
@@ -962,7 +956,6 @@
 			);
 			mainGroup = D99A146D2B357E9900F2728B;
 			packageReferences = (
-				D932143F2B84D29200FFDC5E /* XCRemoteSwiftPackageReference "swift-log" */,
 				D9EACBCC2BBFFE420094CDDF /* XCRemoteSwiftPackageReference "SwiftyPing" */,
 				D9E9F19E2C3807A00056EB8C /* XCRemoteSwiftPackageReference "Sparkle" */,
 				D98B32E62C58E0A4005A15A3 /* XCRemoteSwiftPackageReference "AcknowList" */,
@@ -1922,14 +1915,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		D932143F2B84D29200FFDC5E /* XCRemoteSwiftPackageReference "swift-log" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-log";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.6.4;
-			};
-		};
 		D98B32E62C58E0A4005A15A3 /* XCRemoteSwiftPackageReference "AcknowList" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/vtourraine/AcknowList";
@@ -2000,16 +1985,6 @@
 		D9309AF82BC81B7600C387F4 /* TunnelMixnet */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TunnelMixnet;
-		};
-		D93214402B84D29200FFDC5E /* Logging */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = D932143F2B84D29200FFDC5E /* XCRemoteSwiftPackageReference "swift-log" */;
-			productName = Logging;
-		};
-		D93214462B84EBEA00FFDC5E /* Logging */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = D932143F2B84D29200FFDC5E /* XCRemoteSwiftPackageReference "swift-log" */;
-			productName = Logging;
 		};
 		D93466CA2E57A1F700BEF458 /* NymVPNLib */ = {
 			isa = XCSwiftPackageProductDependency;

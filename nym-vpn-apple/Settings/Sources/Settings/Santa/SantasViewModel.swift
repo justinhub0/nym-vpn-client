@@ -3,6 +3,7 @@ import SwiftUI
 import AppSettings
 import AppVersionProvider
 import ConfigurationManager
+import ConfigurationManagerClient
 import NymLogger
 #if os(iOS)
 import NymVPNLib

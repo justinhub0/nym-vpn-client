@@ -73,12 +73,17 @@ let package = Package(
         .target(
             name: "ConnectionManager",
             dependencies: [
-                "CredentialsManager",
+                "AppSettings",
+                .product(name: "ConnectionManagerClient", package: "modules"),
                 .product(name: "ConnectionTypes", package: "ServicesMutual"),
+                "CredentialsManager",
+                .product(name: "Dependencies", package: "swift-dependencies"),
+                .product(name: "DependenciesMacros", package: "swift-dependencies"),
                 "GatewayManager",
                 "NotificationMessages",
-                "Tunnels",
-                "TunnelMixnet"
+                "PathManager",
+                "TunnelMixnet",
+                "Tunnels"
             ],
             path: "Sources/Services/ConnectionManager"
         ),
@@ -240,10 +245,13 @@ let package = Package(
                 .product(name: "AppVersionProvider", package: "ServicesMutual"),
                 "ConfigurationManager",
                 "CredentialsManager",
+                .product(name: "Dependencies", package: "swift-dependencies"),
+                .product(name: "DependenciesMacros", package: "swift-dependencies"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS])),
                 .product(name: "ConnectionTypes", package: "ServicesMutual"),
                 .product(name: "NymLogger", package: "ServicesMutual"),
+                .product(name: "TunnelStatus", package: "ServicesMutual"),
                 "Tunnels"
             ],
             path: "Sources/Services/TunnelMixnet"

@@ -2,6 +2,7 @@ import SwiftUI
 import Combine
 import AppSettings
 import ConnectionManager
+import ConnectionTypes
 import Theme
 
 @MainActor public final class NetworkButtonViewModel: ObservableObject {

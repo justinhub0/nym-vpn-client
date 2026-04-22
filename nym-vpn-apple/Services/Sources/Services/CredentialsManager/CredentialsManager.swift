@@ -1,5 +1,6 @@
 import Combine
 import ConnectionTypes
+import CredentialsManagerClient
 import Dependencies
 import Foundation
 #if os(iOS)

@@ -27,7 +27,7 @@ public struct ConfigurationManagerClient: Sendable {
     public var debugLevel: @MainActor @Sendable () -> DebugLevel = { .info }
 
     #if os(iOS)
-    public var networkEnv: @Sendable () -> NymEnvironment? = { nil }
+    public var networkEnv: @MainActor @Sendable () -> NymEnvironment? = { nil }
     #endif
 }
 

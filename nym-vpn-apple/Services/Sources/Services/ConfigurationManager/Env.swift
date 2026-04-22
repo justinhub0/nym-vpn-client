@@ -1,3 +1,3 @@
 import ConfigurationManagerClient
 
-public typealias Env = ConfigurationManagerClient.Env
+//public typealias Env = ConfigurationManagerClient.Env

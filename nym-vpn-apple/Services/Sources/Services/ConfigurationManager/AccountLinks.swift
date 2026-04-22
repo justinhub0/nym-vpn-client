@@ -1,3 +1,3 @@
 import ConfigurationManagerClient
 
-public typealias AccountLinks = ConfigurationManagerClient.AccountLinks
+//public typealias AccountLinks = CoAccountLinks

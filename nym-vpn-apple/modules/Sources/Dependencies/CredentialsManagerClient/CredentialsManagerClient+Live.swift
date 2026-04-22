@@ -59,10 +59,10 @@ private final class CredentialsStateManager {
 
     // MARK: Shared state
 
-    @ObservationIgnored @Shared(.isCredentialImported) private var isCredentialImported
-    @ObservationIgnored @Shared(.accountToken) private var accountToken
-    @ObservationIgnored @Shared(.expiryWarningDismissedAt) private var expiryWarningDismissedAt
-    @ObservationIgnored @Shared(.expirySoonDismissedAt) private var expirySoonDismissedAt
+    @ObservationIgnored @Shared(.isCredentialImported) var isCredentialImported
+    @ObservationIgnored @Shared(.accountToken) var accountToken
+    @ObservationIgnored @Shared(.expiryWarningDismissedAt) var expiryWarningDismissedAt
+    @ObservationIgnored @Shared(.expirySoonDismissedAt) var expirySoonDismissedAt
 
     // MARK: In-memory state
 
@@ -115,20 +115,20 @@ private final class CredentialsStateManager {
 
     func addCredential(_ credential: String) async throws {
         #if os(iOS)
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
         try await NymVpnAccountStorage(
             dataDir: try dataFolderURL().path(),
             environment: env
         ).login(request: .vpn(mnemonic: credential))
         #elseif os(macOS)
-        try await grpcManager.storeAccount(with: .vpn(mnemonic: credential))
+        try await grpcManager.storeAccount(.vpn(mnemonic: credential))
         #endif
         await checkCredentialImport()
     }
 
     func createMnemonic() async throws {
         #if os(iOS)
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
         try await NymVpnAccountStorage(
             dataDir: try dataFolderURL().path(),
             environment: env
@@ -139,7 +139,7 @@ private final class CredentialsStateManager {
 
     func mnemonic() async throws -> String {
         #if os(iOS)
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
         return try await NymVpnAccountStorage(
             dataDir: try dataFolderURL().path(),
             environment: env
@@ -151,7 +151,7 @@ private final class CredentialsStateManager {
 
     func registerAccount() async throws {
         #if os(iOS)
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
         let result = try await NymVpnAccountStorage(
             dataDir: try dataFolderURL().path(),
             environment: env
@@ -163,7 +163,7 @@ private final class CredentialsStateManager {
 
     func removeCredential() async throws {
         #if os(iOS)
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
         try await NymVpnAccountStorage(
             dataDir: try dataFolderURL().path(),
             environment: env
@@ -254,7 +254,7 @@ private final class CredentialsStateManager {
         self.deeplinks = nil
         await checkCredentialImport()
         #elseif os(macOS)
-        try await grpcManager.storePrivyAccount(with: callbackURLString)
+        try await grpcManager.storePrivyAccount(callbackURLString)
         await checkCredentialImport()
         #endif
         broadcast(.didReceiveAccountLinkCallback)
@@ -333,7 +333,7 @@ private extension CredentialsStateManager {
         #if os(iOS)
         do {
             guard let dataDir = try? dataFolderURL().path() else { return }
-            let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+            let env = (try? configurationManager.networkEnv()) ?? .newWithMainnetFallback()
             guard let summary = try await NymVpnAccountStorage(
                 dataDir: dataDir,
                 environment: env
@@ -402,7 +402,7 @@ private extension CredentialsStateManager {
         let newId: String?
         #if os(iOS)
         guard let dataDir = try? dataFolderURL().path() else { return }
-        let env = configurationManager.networkEnv() ?? .newWithMainnetFallback()
+        guard let env = try? configurationManager.networkEnv() ?? .newWithMainnetFallback() else { return }
         newId = try? await NymVpnAccountStorage(
             dataDir: dataDir,
             environment: env
