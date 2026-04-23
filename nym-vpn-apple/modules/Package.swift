@@ -110,8 +110,8 @@ let libraries: [(Product, Target)] = [
         .library(name: "Components", targets: ["Components"]),
         .target(
             name: "Components",
+            dependencies: [tca.1],
             path: "Sources/Components",
-            exclude: ["Snackbar"],
             resources: [.process("Resources")]
         )
     )

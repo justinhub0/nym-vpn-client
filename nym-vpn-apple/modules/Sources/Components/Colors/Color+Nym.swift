@@ -71,5 +71,11 @@ public extension Color {
         public static let primary22 = Color("Nym.Primary22", bundle: .module)
         /// Primary 40% overlay
         public static let primary40 = Color("Nym.Primary40", bundle: .module)
+
+        // MARK: Snackbar (inverse surface — light on dark app background)
+        /// Snackbar card surface — light gray (#EEEEEE)
+        public static let snackbarSurface = Color("Nym.SnackbarSurface", bundle: .module)
+        /// Snackbar text — near-black (#1C1B1F)
+        public static let snackbarText    = Color("Nym.SnackbarText",    bundle: .module)
     }
 }

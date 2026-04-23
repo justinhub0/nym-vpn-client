@@ -1,39 +1,168 @@
 import ComposableArchitecture
-import MessageModels
 import SwiftUI
-import UIComponents
-import Utils
+
+// MARK: - Reducer
+
+/// A minimal reducer that backs a presented `NymSnackbar`.
+///
+/// **Parent reducer:**
+/// ```swift
+/// @Reducer struct ParentFeature {
+///     @ObservableState struct State {
+///         @Presents var snackbar: NymSnackbarFeature.State?
+///     }
+///     enum Action {
+///         case snackbar(PresentationAction<NymSnackbarFeature.Action>)
+///     }
+///     var body: some Reducer<State, Action> {
+///         Reduce { state, action in
+///             switch action {
+///             case .snackbar(.presented(.actionButtonTapped)):
+///                 // handle the action, e.g. navigate somewhere
+///                 return .none
+///             case .snackbar:
+///                 return .none
+///             }
+///         }
+///         .ifLet(\.$snackbar, action: \.snackbar) {
+///             NymSnackbarFeature()
+///         }
+///     }
+/// }
+/// ```
+///
+/// **Parent view:**
+/// ```swift
+/// struct ParentView: View {
+///     @Bindable var store: StoreOf<ParentFeature>
+///     var body: some View {
+///         ContentView()
+///             .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
+///     }
+/// }
+/// ```
+@Reducer
+public struct NymSnackbarFeature {
+    /// Observable state for the snackbar. Titles are plain `String` so the
+    /// struct can be `@ObservableState` and fully `Equatable`; callers pass
+    /// localization keys as strings (resolved by SwiftUI at render time).
+    @ObservableState
+    public struct State: Equatable, Identifiable {
+        public var id: UUID
+        public var style: NymSnackbar.Style
+        /// Localization key (or literal text) for the bold title line.
+        public var title: String
+        /// Localization key (or literal text) for the secondary message line. Optional.
+        public var message: String?
+        /// Localization key (or literal text) for the action button label. `nil` hides the button.
+        public var actionTitle: String?
+
+        public init(
+            id: UUID = UUID(),
+            style: NymSnackbar.Style,
+            title: String,
+            message: String? = nil,
+            actionTitle: String? = nil
+        ) {
+            self.id = id
+            self.style = style
+            self.title = title
+            self.message = message
+            self.actionTitle = actionTitle
+        }
+
+        /// Converts to the plain-SwiftUI item type used by `NymSnackbar`.
+        var snackbarItem: NymSnackbar.Item {
+            NymSnackbar.Item(
+                id: id,
+                style: style,
+                title: LocalizedStringKey(title),
+                message: message.map { LocalizedStringKey($0) },
+                actionTitle: actionTitle.map { LocalizedStringKey($0) }
+            )
+        }
+    }
+
+    public enum Action: Sendable {
+        /// The user tapped the action button.
+        case actionButtonTapped
+        /// The user tapped the close button or the snackbar auto-dismissed.
+        case dismissButtonTapped
+    }
+
+    @Dependency(\.dismiss) var dismiss
+
+    public init() {}
+
+    public var body: some Reducer<State, Action> {
+        Reduce { _, action in
+            switch action {
+            case .actionButtonTapped, .dismissButtonTapped:
+                return .run { _ in await dismiss() }
+            }
+        }
+    }
+}
+
+// MARK: - View modifier (TCA)
 
 extension View {
-    public func snackbar<Value>(
-        unwrapping value: Binding<Value?>,
-        snackbar: (Value) -> SnackBarMessage
+    /// Presents a `NymSnackbar` driven by a TCA `@Presents` store.
+    ///
+    /// Pass the binding produced by `$store.scope(state:action:)`:
+    /// ```swift
+    /// @Bindable var store: StoreOf<ParentFeature>
+    ///
+    /// var body: some View {
+    ///     ContentView()
+    ///         .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
+    /// }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - store: A binding to an optional scoped child store, as returned by
+    ///     `$store.scope(state: \.$snackbar, action: \.snackbar)`.
+    ///   - autoDismissAfter: Seconds before auto-dismiss. Defaults to `4`.
+    ///     Pass `nil` to disable.
+    ///   - onAction: Optional side-effect called *before* TCA handles
+    ///     `.actionButtonTapped` (e.g. to trigger parent-level navigation).
+    public func nymSnackbar(
+        store: Binding<Store<NymSnackbarFeature.State, NymSnackbarFeature.Action>?>,
+        autoDismissAfter interval: TimeInterval? = 4,
+        onAction: (() -> Void)? = nil
     ) -> some View {
-        self.snackbar(
-            isDisplayed: Binding(
-                get: { value.wrappedValue != nil },
-                set: { isDisplayed in
-                    if !isDisplayed {
-                        value.wrappedValue = nil
-                    }
-                }
-            ),
-            message: value.wrappedValue.map(snackbar) ?? SnackBarMessage(
-                text: "",
-                style: .info,
-                priority: .normal
+        modifier(
+            NymSnackbarTCAModifier(
+                store: store,
+                autoDismissAfter: interval,
+                onAction: onAction
             )
         )
     }
-    
-    public func snackbar<Enum, Case>(
-        unwrapping enum: Binding<Enum?>,
-        case casePath: AnyCasePath<Enum, Case>,
-        snackbar: @escaping (Case) -> SnackBarMessage,
-    ) -> some View {
-        self.snackbar(
-            unwrapping: `enum`.case(casePath),
-            snackbar: snackbar
+}
+
+// MARK: - TCA presentation modifier
+
+private struct NymSnackbarTCAModifier: ViewModifier {
+    @Binding var store: Store<NymSnackbarFeature.State, NymSnackbarFeature.Action>?
+    let autoDismissAfter: TimeInterval?
+    let onAction: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        // Mirror of TCA's built-in .alert(_ item:) pattern:
+        // access state directly via @dynamicMemberLookup (Store forwards KeyPath
+        // reads to @ObservableState, so SwiftUI tracks changes automatically).
+        let snackbarItem = store?.snackbarItem
+        content.nymSnackbar(
+            item: Binding(
+                get: { snackbarItem },
+                set: { if $0 == nil { store = nil } }
+            ),
+            autoDismissAfter: autoDismissAfter,
+            onAction: { _ in
+                onAction?()
+                store?.send(.actionButtonTapped)
+            }
         )
     }
 }

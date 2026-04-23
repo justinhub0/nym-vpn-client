@@ -1,0 +1,229 @@
+import SwiftUI
+
+// MARK: - Model
+
+public extension NymSnackbar {
+    /// The visual style of a snackbar, which controls the icon and accent colour.
+    enum Style: Equatable {
+        /// Positive confirmation — green check-circle icon.
+        case confirmation
+        /// Neutral information — dark info icon.
+        case neutral
+        /// Non-critical advisory — yellow warning icon.
+        case warning
+        /// Error or failure — red cancel icon.
+        case negative
+    }
+
+    /// The data needed to display a single snackbar instance.
+    struct Item: Equatable, Identifiable {
+        public let id: UUID
+        public var style: Style
+        public var title: LocalizedStringKey
+        public var message: LocalizedStringKey?
+        /// When non-nil a pill action button is shown at the bottom-trailing corner.
+        public var actionTitle: LocalizedStringKey?
+
+        public init(
+            id: UUID = UUID(),
+            style: Style,
+            title: LocalizedStringKey,
+            message: LocalizedStringKey? = nil,
+            actionTitle: LocalizedStringKey? = nil
+        ) {
+            self.id = id
+            self.style = style
+            self.title = title
+            self.message = message
+            self.actionTitle = actionTitle
+        }
+    }
+}
+
+// MARK: - View
+
+/// A floating notification banner that slides up from the bottom of the screen.
+///
+/// `NymSnackbar` is a low-level view you can embed directly. For overlay
+/// presentation use the `View.nymSnackbar(item:autoDismissAfter:onAction:)`
+/// modifier instead.
+public struct NymSnackbar: View {
+    let item: Item
+    /// Called when the user taps the action button. `nil` hides the button.
+    let onAction: (() -> Void)?
+    /// Called when the user taps the close button. `nil` hides the button.
+    let onDismiss: (() -> Void)?
+
+    public init(item: Item, onAction: (() -> Void)? = nil, onDismiss: (() -> Void)? = nil) {
+        self.item = item
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        VStack(alignment: .trailing, spacing: NymSpacing.s) {
+            HStack(alignment: .top, spacing: NymSpacing.l) {
+                iconView
+                textColumn
+                if onDismiss != nil {
+                    closeButton
+                }
+            }
+            if let actionTitle = item.actionTitle, onAction != nil {
+                actionButton(title: actionTitle)
+            }
+        }
+        .padding(NymSpacing.l)
+        .background(Color.Nym.snackbarSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: Color.black.opacity(0.30), radius: 2, x: 0, y: 1)
+        .shadow(color: Color.black.opacity(0.15), radius: 6, x: 0, y: 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
+    }
+
+    // MARK: - Sub-views
+
+    @ViewBuilder
+    private var iconView: some View {
+        Image(systemName: item.style.systemImageName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 24, height: 24)
+            .foregroundStyle(item.style.iconColor)
+            .accessibilityHidden(true)
+    }
+
+    private var textColumn: some View {
+        VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+            Text(item.title)
+                .nymTextStyle(.titleSmall)
+                .foregroundStyle(Color.Nym.snackbarText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let message = item.message {
+                Text(message)
+                    .nymTextStyle(.bodySmall)
+                    .foregroundStyle(Color.Nym.snackbarText.opacity(0.7))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var closeButton: some View {
+        Button {
+            onDismiss?()
+        } label: {
+            Image(systemName: "xmark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 14, height: 14)
+                .foregroundStyle(Color.Nym.snackbarText.opacity(0.6))
+                .frame(width: 24, height: 24)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Dismiss", bundle: .module))
+    }
+
+    private func actionButton(title: LocalizedStringKey) -> some View {
+        Button {
+            onAction?()
+        } label: {
+            Text(title)
+                .nymTextStyle(.bodySmallBold)
+                .foregroundStyle(Color.Nym.snackbarText)
+                .padding(.horizontal, NymSpacing.m)
+                .padding(.vertical, NymSpacing.s)
+                .overlay(
+                    Capsule()
+                        .strokeBorder(Color.Nym.snackbarText, lineWidth: 1.5)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Style helpers
+
+private extension NymSnackbar.Style {
+    var systemImageName: String {
+        switch self {
+        case .confirmation: "checkmark.circle.fill"
+        case .neutral:      "info.circle.fill"
+        case .warning:      "exclamationmark.triangle.fill"
+        case .negative:     "xmark.circle.fill"
+        }
+    }
+
+    var iconColor: Color {
+        switch self {
+        case .confirmation: Color.Nym.success
+        case .neutral:      Color.Nym.snackbarText
+        case .warning:      Color.Nym.warning
+        case .negative:     Color.Nym.error
+        }
+    }
+}
+
+// MARK: - View modifier (plain SwiftUI)
+
+extension View {
+    /// Overlays a `NymSnackbar` anchored to the bottom of this view.
+    ///
+    /// ```swift
+    /// ContentView()
+    ///     .nymSnackbar(item: $snackbarItem) { item in
+    ///         handleAction(item)
+    ///     }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - item: Binding to the currently displayed item. Set to `nil` to dismiss.
+    ///   - autoDismissAfter: Seconds before the snackbar automatically dismisses
+    ///     itself. Pass `nil` to disable auto-dismiss. Defaults to `4`.
+    ///   - onAction: Called when the user taps the action button.
+    public func nymSnackbar(
+        item: Binding<NymSnackbar.Item?>,
+        autoDismissAfter interval: TimeInterval? = 4,
+        onAction: ((NymSnackbar.Item) -> Void)? = nil
+    ) -> some View {
+        modifier(NymSnackbarModifier(item: item, autoDismissAfter: interval, onAction: onAction))
+    }
+}
+
+// MARK: - Presentation modifier
+
+private struct NymSnackbarModifier: ViewModifier {
+    @Binding var item: NymSnackbar.Item?
+    let autoDismissAfter: TimeInterval?
+    let onAction: ((NymSnackbar.Item) -> Void)?
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if let currentItem = item {
+                NymSnackbar(
+                    item: currentItem,
+                    onAction: {
+                        onAction?(currentItem)
+                        item = nil
+                    },
+                    onDismiss: { item = nil }
+                )
+                .padding(.horizontal, NymSpacing.l)
+                .padding(.bottom, NymSpacing.l)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                // Auto-dismiss: restart the timer whenever the item identity changes.
+                .task(id: currentItem.id) {
+                    guard let autoDismissAfter else { return }
+                    do {
+                        try await Task.sleep(for: .seconds(autoDismissAfter))
+                        item = nil
+                    } catch {
+                        // Task cancelled — dismissed early by user action.
+                    }
+                }
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: item?.id)
+    }
+}
