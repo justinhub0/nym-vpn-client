@@ -105,6 +105,14 @@ let libraries: [(Product, Target)] = [
             dependencies: [tca.1],
             path: "Sources/Utils"
         )
+    ),
+    (
+        .library(name: "Components", targets: ["Components"]),
+        .target(
+            name: "Components",
+            path: "Sources/Components",
+            exclude: ["Snackbar"]
+        )
     )
 ]
 
@@ -195,6 +203,7 @@ let features: [(Product, Target)] = []
 
 let package = Package(
     name: "modules",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14)

@@ -1,0 +1,140 @@
+import SwiftUI
+
+// MARK: - NymButton
+
+/// A general-purpose button component following the Nym design system.
+///
+/// ```swift
+/// NymButton("Connect", style: .primary) {
+///     connectTapped()
+/// }
+/// ```
+public struct NymButton: View {
+    // MARK: Style
+
+    public enum Style {
+        /// Filled green — primary call-to-action
+        case primary
+        /// Transparent with a green border — secondary action
+        case secondary
+        /// No border, text-only — tertiary / inline action
+        case textOnly
+        /// Transparent with a red border — destructive action
+        case destructive
+
+        var backgroundColor: Color {
+            switch self {
+            case .primary:      .Nym.primary
+            case .secondary,
+                 .textOnly,
+                 .destructive:  .clear
+            }
+        }
+
+        var foregroundColor: Color {
+            switch self {
+            case .primary:     .Nym.black
+            case .secondary,
+                 .textOnly:    .Nym.primary
+            case .destructive: .Nym.error
+            }
+        }
+
+        var borderColor: Color {
+            switch self {
+            case .primary, .textOnly: .clear
+            case .secondary:          .Nym.primary
+            case .destructive:        .Nym.error
+            }
+        }
+
+        var borderWidth: CGFloat {
+            switch self {
+            case .primary, .textOnly: 0
+            case .secondary, .destructive: 1
+            }
+        }
+    }
+
+    // MARK: Properties
+
+    private let label: LocalizedStringKey
+    private let style: Style
+    private let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    // MARK: Init
+
+    public init(
+        _ label: LocalizedStringKey,
+        style: Style = .primary,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.style = style
+        self.action = action
+        _isDisabled = State(initialValue: isDisabled)
+    }
+
+    // Backing store for the convenience isDisabled parameter.
+    // We propagate it via .disabled() so @Environment(\.isEnabled) stays
+    // authoritative for both local and parent-driven disabled states.
+    @State private var isDisabled: Bool
+
+    // MARK: Body
+
+    public var body: some View {
+        Button(action: action) {
+            Text(label)
+                .nymTextStyle(.titleSmall)
+                .foregroundStyle(effectiveForeground)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(effectiveBackground)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(effectiveBorderColor, lineWidth: style.borderWidth)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .onHover { isHovered = $0 }
+    }
+
+    // MARK: Helpers
+
+    private var effectiveForeground: Color {
+        isEnabled ? style.foregroundColor : .Nym.textDisabled
+    }
+
+    private var effectiveBackground: Color {
+        guard isEnabled else {
+            return style == .primary ? .Nym.textDisabled.opacity(0.3) : .clear
+        }
+        return isHovered ? style.backgroundColor.opacity(0.75) : style.backgroundColor
+    }
+
+    private var effectiveBorderColor: Color {
+        isEnabled ? style.borderColor : .Nym.textDisabled.opacity(0.3)
+    }
+}
+
+// MARK: - Preview
+
+#if DEBUG
+#Preview {
+    VStack(spacing: NymSpacing.m) {
+        NymButton("Connect", style: .primary) {}
+        NymButton("Learn more", style: .secondary) {}
+        NymButton("Skip", style: .textOnly) {}
+        NymButton("Delete account", style: .destructive) {}
+        NymButton("Disabled", style: .primary, isDisabled: true) {}
+    }
+    .padding(NymSpacing.section)
+    .background(Color.Nym.background)
+}
+#endif
