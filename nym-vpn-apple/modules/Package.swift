@@ -111,7 +111,8 @@ let libraries: [(Product, Target)] = [
         .target(
             name: "Components",
             path: "Sources/Components",
-            exclude: ["Snackbar"]
+            exclude: ["Snackbar"],
+            resources: [.process("Resources")]
         )
     )
 ]
