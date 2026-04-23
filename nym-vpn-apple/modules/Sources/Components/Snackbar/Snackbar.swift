@@ -3,16 +3,18 @@ import SwiftUI
 // MARK: - Model
 
 public extension NymSnackbar {
-    /// The visual style of a snackbar, which controls the icon and accent colour.
+    /// The visual style of a snackbar, which controls the icon, accent colour, and background.
     enum Style: Equatable {
-        /// Positive confirmation — green check-circle icon.
+        /// Positive confirmation — green check-circle icon, light surface.
         case confirmation
-        /// Neutral information — dark info icon.
+        /// Neutral information — dark info icon, light surface.
         case neutral
-        /// Non-critical advisory — yellow warning icon.
+        /// Non-critical advisory — yellow warning icon, light surface.
         case warning
-        /// Error or failure — red cancel icon.
+        /// Error or failure — red cancel icon, light surface.
         case negative
+        /// Critical alert requiring immediate action — red background, white content.
+        case critical
     }
 
     /// The data needed to display a single snackbar instance.
@@ -74,7 +76,7 @@ public struct NymSnackbar: View {
             }
         }
         .padding(NymSpacing.l)
-        .background(Color.Nym.snackbarSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(item.style.backgroundColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .shadow(color: Color.black.opacity(0.30), radius: 2, x: 0, y: 1)
         .shadow(color: Color.black.opacity(0.15), radius: 6, x: 0, y: 2)
         .accessibilityElement(children: .combine)
@@ -97,13 +99,13 @@ public struct NymSnackbar: View {
         VStack(alignment: .leading, spacing: NymSpacing.xxs) {
             Text(item.title)
                 .nymTextStyle(.titleSmall)
-                .foregroundStyle(Color.Nym.snackbarText)
+                .foregroundStyle(item.style.contentColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let message = item.message {
                 Text(message)
                     .nymTextStyle(.bodySmall)
-                    .foregroundStyle(Color.Nym.snackbarText.opacity(0.7))
+                    .foregroundStyle(item.style.contentColor.opacity(0.7))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -118,7 +120,7 @@ public struct NymSnackbar: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 14, height: 14)
-                .foregroundStyle(Color.Nym.snackbarText.opacity(0.6))
+                .foregroundStyle(item.style.contentColor.opacity(0.6))
                 .frame(width: 24, height: 24)
         }
         .buttonStyle(.plain)
@@ -131,12 +133,12 @@ public struct NymSnackbar: View {
         } label: {
             Text(title)
                 .nymTextStyle(.bodySmallBold)
-                .foregroundStyle(Color.Nym.snackbarText)
+                .foregroundStyle(item.style.contentColor)
                 .padding(.horizontal, NymSpacing.m)
                 .padding(.vertical, NymSpacing.s)
                 .overlay(
                     Capsule()
-                        .strokeBorder(Color.Nym.snackbarText, lineWidth: 1.5)
+                        .strokeBorder(item.style.contentColor, lineWidth: 1.5)
                 )
         }
         .buttonStyle(.plain)
@@ -153,6 +155,21 @@ private extension NymSnackbar.Style {
         case .neutral:      "info.circle.fill"
         case .warning:      "exclamationmark.triangle.fill"
         case .negative:     "xmark.circle.fill"
+        case .critical:     "exclamationmark.circle.fill"
+        }
+    }
+
+    var backgroundColor: Color {
+        switch self {
+        case .critical: Color.Nym.snackbarCritical
+        default:        Color.Nym.snackbarSurface
+        }
+    }
+
+    var contentColor: Color {
+        switch self {
+        case .critical: .white
+        default:        Color.Nym.snackbarText
         }
     }
 
@@ -162,6 +179,7 @@ private extension NymSnackbar.Style {
         case .neutral:      Color.Nym.snackbarText
         case .warning:      Color.Nym.warning
         case .negative:     Color.Nym.error
+        case .critical:     .white
         }
     }
 }
@@ -284,4 +302,5 @@ private let previewStyles: [PreviewStyleEntry] = [
     PreviewStyleEntry(label: "Neutral",      style: .neutral),
     PreviewStyleEntry(label: "Warning",      style: .warning),
     PreviewStyleEntry(label: "Negative",     style: .negative),
+    PreviewStyleEntry(label: "Critical",     style: .critical),
 ]

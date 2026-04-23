@@ -74,8 +74,10 @@ public extension Color {
 
         // MARK: Snackbar (inverse surface — light on dark app background)
         /// Snackbar card surface — light gray (#EEEEEE)
-        public static let snackbarSurface = Color("Nym.SnackbarSurface", bundle: .module)
+        public static let snackbarSurface   = Color("Nym.SnackbarSurface",   bundle: .module)
         /// Snackbar text — near-black (#1C1B1F)
-        public static let snackbarText    = Color("Nym.SnackbarText",    bundle: .module)
+        public static let snackbarText      = Color("Nym.SnackbarText",      bundle: .module)
+        /// Critical snackbar background — red (#CD2C3C)
+        public static let snackbarCritical  = Color("Nym.SnackbarCritical",  bundle: .module)
     }
 }

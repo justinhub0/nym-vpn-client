@@ -181,6 +181,7 @@ private struct SnackbarPreviewFeature {
         case neutralTapped
         case warningTapped
         case negativeTapped
+        case criticalTapped
         case snackbar(PresentationAction<NymSnackbarFeature.Action>)
     }
 
@@ -218,6 +219,14 @@ private struct SnackbarPreviewFeature {
                     actionTitle: "Retry"
                 )
                 return .none
+            case .criticalTapped:
+                state.snackbar = .init(
+                    style: .critical,
+                    title: "Critical error",
+                    message: "Your session has been terminated.",
+                    actionTitle: "Reconnect"
+                )
+                return .none
             case .snackbar:
                 return .none
             }
@@ -244,6 +253,7 @@ private struct SnackbarPreviewView: View {
                 Button("Show Neutral")      { store.send(.neutralTapped) }
                 Button("Show Warning")      { store.send(.warningTapped) }
                 Button("Show Negative")     { store.send(.negativeTapped) }
+                Button("Show Critical")     { store.send(.criticalTapped) }
             }
         }
         .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
