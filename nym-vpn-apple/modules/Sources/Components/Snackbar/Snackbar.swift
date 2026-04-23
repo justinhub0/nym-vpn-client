@@ -143,7 +143,8 @@ public struct NymSnackbar: View {
     }
 }
 
-// MARK: - Style helpers
+// MARK: - Style helpers (private)
+
 
 private extension NymSnackbar.Style {
     var systemImageName: String {
@@ -227,3 +228,60 @@ private struct NymSnackbarModifier: ViewModifier {
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: item?.id)
     }
 }
+
+// MARK: - Previews
+
+#Preview("All styles") {
+    ScrollView {
+        VStack(spacing: NymSpacing.l) {
+            ForEach(previewStyles, id: \.label) { entry in
+                VStack(alignment: .leading, spacing: NymSpacing.s) {
+                    Text(entry.label)
+                        .font(.caption.bold())
+                        .foregroundStyle(.white.opacity(0.5))
+                        .padding(.leading, NymSpacing.xxs)
+
+                    // Title only
+                    NymSnackbar(
+                        item: .init(style: entry.style, title: "\(entry.label): title only")
+                    )
+
+                    // Title + message
+                    NymSnackbar(
+                        item: .init(
+                            style: entry.style,
+                            title: "\(entry.label): with message",
+                            message: "Supporting detail text appears here."
+                        )
+                    )
+
+                    // Title + message + action + dismiss
+                    NymSnackbar(
+                        item: .init(
+                            style: entry.style,
+                            title: "\(entry.label): with action",
+                            message: "Tap the action to proceed.",
+                            actionTitle: "View details"
+                        ),
+                        onAction: {},
+                        onDismiss: {}
+                    )
+                }
+            }
+        }
+        .padding(NymSpacing.l)
+    }
+    .background(Color(red: 0.07, green: 0.07, blue: 0.1))
+}
+
+private struct PreviewStyleEntry {
+    let label: String
+    let style: NymSnackbar.Style
+}
+
+private let previewStyles: [PreviewStyleEntry] = [
+    PreviewStyleEntry(label: "Confirmation", style: .confirmation),
+    PreviewStyleEntry(label: "Neutral",      style: .neutral),
+    PreviewStyleEntry(label: "Warning",      style: .warning),
+    PreviewStyleEntry(label: "Negative",     style: .negative),
+]

@@ -166,3 +166,94 @@ private struct NymSnackbarTCAModifier: ViewModifier {
         )
     }
 }
+
+// MARK: - Interactive Preview
+
+@Reducer
+private struct SnackbarPreviewFeature {
+    @ObservableState
+    struct State {
+        @Presents var snackbar: NymSnackbarFeature.State?
+    }
+
+    enum Action {
+        case confirmationTapped
+        case neutralTapped
+        case warningTapped
+        case negativeTapped
+        case snackbar(PresentationAction<NymSnackbarFeature.Action>)
+    }
+
+    var body: some Reducer<State, Action> {
+        Reduce { state, action in
+            switch action {
+            case .confirmationTapped:
+                state.snackbar = .init(
+                    style: .confirmation,
+                    title: "Connected successfully",
+                    message: "You are now protected by Nym.",
+                    actionTitle: "View details"
+                )
+                return .none
+            case .neutralTapped:
+                state.snackbar = .init(
+                    style: .neutral,
+                    title: "New servers available",
+                    message: "Tap to update your gateway list.",
+                    actionTitle: "Update"
+                )
+                return .none
+            case .warningTapped:
+                state.snackbar = .init(
+                    style: .warning,
+                    title: "High latency detected",
+                    message: "Your connection may be slow."
+                )
+                return .none
+            case .negativeTapped:
+                state.snackbar = .init(
+                    style: .negative,
+                    title: "Connection failed",
+                    message: "Could not reach the gateway.",
+                    actionTitle: "Retry"
+                )
+                return .none
+            case .snackbar:
+                return .none
+            }
+        }
+        .ifLet(\.$snackbar, action: \.snackbar) {
+            NymSnackbarFeature()
+        }
+    }
+}
+
+private struct SnackbarPreviewView: View {
+    @Bindable var store: StoreOf<SnackbarPreviewFeature>
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.1).ignoresSafeArea()
+
+            VStack(spacing: NymSpacing.m) {
+                Text("Tap a button to show a snackbar")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.5))
+
+                Button("Show Confirmation") { store.send(.confirmationTapped) }
+                Button("Show Neutral")      { store.send(.neutralTapped) }
+                Button("Show Warning")      { store.send(.warningTapped) }
+                Button("Show Negative")     { store.send(.negativeTapped) }
+            }
+        }
+        .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
+    }
+}
+
+#Preview("Interactive (TCA)") {
+    SnackbarPreviewView(
+        store: Store(initialState: SnackbarPreviewFeature.State()) {
+            SnackbarPreviewFeature()
+        }
+    )
+}
