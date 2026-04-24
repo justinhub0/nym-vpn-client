@@ -1,0 +1,59 @@
+import SwiftUI
+
+/// A bottom-anchored, floating card drawer that animates its content when `tag` changes.
+///
+/// Place `DrawerView` inside a full-height container (e.g., a `ZStack`). A `Spacer` pushes
+/// the card to the bottom edge, where it floats above the screen with rounded corners and
+/// standard padding. When `tag` changes, the card slides completely off the bottom, calls
+/// `onTransitionCompleted` (use this to update the rendered content), then springs back up.
+///
+/// ```swift
+/// DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
+///     LoginFeatureView(store: loginStore)
+/// }
+/// ```
+public struct DrawerView<Tag: Hashable, Content: View>: View {
+    let tag: Tag
+    let onTransitionCompleted: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @State private var offsetY: CGFloat = 0
+
+    public init(
+        tag: Tag,
+        onTransitionCompleted: @escaping () -> Void = {},
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.tag = tag
+        self.onTransitionCompleted = onTransitionCompleted
+        self.content = content
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            content()
+                .frame(maxWidth: .infinity)
+                .background(Color.Nym.backgroundCard)
+                .clipShape(RoundedRectangle(cornerRadius: NymSpacing.section))
+                .frame(maxWidth: NymSpacing.drawerMaxWidth)
+                .padding(.horizontal, NymSpacing.default)
+                .padding(.bottom, NymSpacing.l)
+                .offset(y: offsetY)
+        }
+        .onChange(of: tag) { _, _ in
+            slideOut()
+        }
+    }
+
+    private func slideOut() {
+        withAnimation(.easeIn(duration: 0.25)) {
+            offsetY = 800
+        } completion: {
+            onTransitionCompleted()
+            withAnimation(.spring(duration: 0.35)) {
+                offsetY = 0
+            }
+        }
+    }
+}

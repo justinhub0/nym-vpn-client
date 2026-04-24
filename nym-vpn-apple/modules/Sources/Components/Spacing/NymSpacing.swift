@@ -24,4 +24,6 @@ public enum NymSpacing {
     public static let contentWidth: CGFloat = 350
     /// 320 pt — minimum content width
     public static let minContentWidth: CGFloat = 320
+    /// 480 pt — maximum width for floating drawer cards on wide screens (e.g. macOS)
+    public static let drawerMaxWidth: CGFloat = 480
 }

@@ -4,16 +4,23 @@ import SwiftUI
 
 public struct HomeFeatureView: View {
     @Bindable var store: StoreOf<HomeFeature>
-    
+
     public init(store: StoreOf<HomeFeature>) {
         self.store = store
     }
-    
+
     public var body: some View {
         ZStack {
+            Color.Nym.background.ignoresSafeArea()
             VStack {
                 navigationBar
                 Spacer()
+            }
+            .overlay {
+                drawerToggleButtons
+            }
+            DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
+                drawerContent
             }
         }
     }
@@ -32,24 +39,60 @@ public struct HomeFeatureView: View {
 // MARK: - View helpers
 
 private extension HomeFeatureView {
+    // TODO: Remove — temporary buttons for drawer switching demo
+    var drawerToggleButtons: some View {
+        HStack(spacing: NymSpacing.m) {
+            NymButton("Login", style: store.drawerContent.is(\.login) ? .primary : .secondary) {
+                store.send(.drawerLoginButtonTapped)
+            }
+            NymButton("One-click", style: store.drawerContent.is(\.oneClick) ? .primary : .secondary) {
+                store.send(.drawerOneClickButtonTapped)
+            }
+        }
+        .padding(.horizontal, NymSpacing.l)
+        .padding(.bottom, NymSpacing.section)
+    }
+
+    enum DrawerTag: Hashable {
+        case login
+        case oneClick
+    }
+
+    var drawerTag: DrawerTag {
+        switch store.pendingDrawerContent ?? store.drawerContent {
+        case .login: .login
+        case .oneClick: .oneClick
+        }
+    }
+
+    @ViewBuilder
+    var drawerContent: some View {
+        switch store.scope(state: \.drawerContent, action: \.drawerContent).case {
+        case .login(let loginStore):
+            LoginFeatureView(store: loginStore)
+        case .oneClick(let oneClickStore):
+            OneClickFeatureView(store: oneClickStore)
+        }
+    }
+
     enum Constants {
         enum NavigationBar {
             static let height: CGFloat = 86
-            
+
             enum LeadingIcon {
                 static let size: CGFloat = 29
             }
-            
+
             enum Logo {
                 static let width: CGFloat = 120
             }
-            
+
             enum TrailingIcon {
                 static let size: CGFloat = 36
             }
         }
     }
-    
+
     var navigationBar: some View {
         HStack(alignment: .center) {
             ImageButton(
