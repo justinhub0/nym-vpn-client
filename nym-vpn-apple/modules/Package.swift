@@ -112,7 +112,13 @@ let libraries: [(Product, Target)] = [
             name: "Components",
             dependencies: [tca.1],
             path: "Sources/Components",
-            resources: [.process("Resources")]
+            resources: [
+                .copy("Resources/Fonts/LabGrotesque-Bold.ttf"),
+                .copy("Resources/Fonts/LabGrotesque-Regular.ttf"),
+                .copy("Resources/Fonts/LabGrotesqueMono-Regular.ttf"),
+                .copy("Resources/Fonts/LabGrotesqueMono-Bold.ttf"),
+                .process("Resources")
+            ]
         )
     )
 ]
