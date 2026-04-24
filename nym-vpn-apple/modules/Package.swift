@@ -117,7 +117,7 @@ let libraries: [(Product, Target)] = [
                 .copy("Resources/Fonts/LabGrotesque-Regular.ttf"),
                 .copy("Resources/Fonts/LabGrotesqueMono-Regular.ttf"),
                 .copy("Resources/Fonts/LabGrotesqueMono-Bold.ttf"),
-                .process("Resources")
+                .process("Resources/Colors.xcassets")
             ]
         )
     )
@@ -206,7 +206,19 @@ let persistence: [(Product, Target)] = [
     )
 ]
 
-let features: [(Product, Target)] = []
+let features: [(Product, Target)] = [
+    (
+        .library(name: "HomeFeature", targets: ["HomeFeature"]),
+        .target(
+            name: "HomeFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/Home"
+        )
+    )
+]
 
 let package = Package(
     name: "modules",
