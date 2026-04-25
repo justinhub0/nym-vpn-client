@@ -60,6 +60,7 @@ public struct NymButton: View {
 
     private let label: LocalizedStringKey
     private let style: Style
+    private let cornerRadius: CGFloat
     private let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -70,11 +71,13 @@ public struct NymButton: View {
     public init(
         _ label: LocalizedStringKey,
         style: Style = .primary,
+        cornerRadius: CGFloat = 8,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.label = label
         self.style = style
+        self.cornerRadius = cornerRadius
         self.action = action
         _isDisabled = State(initialValue: isDisabled)
     }
@@ -95,10 +98,10 @@ public struct NymButton: View {
                 .frame(height: 56)
                 .background(effectiveBackground)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: cornerRadius)
                         .stroke(effectiveBorderColor, lineWidth: style.borderWidth)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)

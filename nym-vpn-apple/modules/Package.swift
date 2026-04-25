@@ -208,11 +208,35 @@ let persistence: [(Product, Target)] = [
 
 let features: [(Product, Target)] = [
     (
+        .library(name: "LoginFeature", targets: ["LoginFeature"]),
+        .target(
+            name: "LoginFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/Login"
+        )
+    ),
+    (
+        .library(name: "OneClickFeature", targets: ["OneClickFeature"]),
+        .target(
+            name: "OneClickFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/OneClick"
+        )
+    ),
+    (
         .library(name: "HomeFeature", targets: ["HomeFeature"]),
         .target(
             name: "HomeFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "LoginFeature"),
+                .target(name: "OneClickFeature"),
                 tca.1
             ],
             path: "Sources/Features/Home"
