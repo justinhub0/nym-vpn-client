@@ -5,17 +5,75 @@ import SwiftUI
 public struct OneClickFeatureView: View {
     let store: StoreOf<OneClickFeature>
 
+    @State private var baseHeight: CGFloat = 0
+    @State private var powerUserHeight: CGFloat = 0
+    @State private var animatedDisplayMode: OneClickFeature.DisplayMode = .oneClick
+
     public init(store: StoreOf<OneClickFeature>) {
         self.store = store
     }
 
     public var body: some View {
-        VStack(spacing: NymSpacing.m) {
-            serverInfo
-            connectButton
+        VStack(spacing: 0) {
+            // Power-user section — always rendered; clipped above the card in oneClick mode
+            VStack(spacing: NymSpacing.m) {
+                speedModeToggle
+                NymDivider()
+            }
+            .padding(.horizontal, NymSpacing.default)
+            .padding(.top, NymSpacing.component)
+            .padding(.bottom, NymSpacing.m)
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onAppear { powerUserHeight = geo.size.height }
+                        .onChange(of: geo.size.height) { _, h in powerUserHeight = h }
+                }
+            )
+            .accessibilityHidden(store.displayMode == .oneClick)
+
+            // Base section — always visible; its height drives the clip boundary
+            VStack(spacing: NymSpacing.m) {
+                compactServerInfo
+                connectButton
+            }
+            .padding(.horizontal, NymSpacing.default)
+            .padding(.top, NymSpacing.m)
+            .padding(.bottom, NymSpacing.component)
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onAppear { baseHeight = geo.size.height }
+                        .onChange(of: geo.size.height) { _, h in baseHeight = h }
+                }
+            )
         }
-        .padding(NymSpacing.default)
+        .frame(
+            height: baseHeight > 0 && powerUserHeight > 0
+                ? (animatedDisplayMode == .oneClick ? baseHeight : baseHeight + powerUserHeight)
+                : nil,
+            alignment: .bottom
+        )
+        .clipped()
+        .onAppear { animatedDisplayMode = store.displayMode }
+        .onChange(of: store.displayMode) { _, newMode in
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                animatedDisplayMode = newMode
+            }
+        }
         .task { await store.send(.task).finish() }
+        #if os(iOS)
+        .gesture(
+            DragGesture(minimumDistance: 40)
+                .onEnded { value in
+                    if value.translation.height < 0 {
+                        store.send(.upCaretTapped)
+                    } else {
+                        store.send(.downCaretTapped)
+                    }
+                }
+        )
+        #endif
     }
 }
 
@@ -23,61 +81,80 @@ public struct OneClickFeatureView: View {
 
 private extension OneClickFeatureView {
     @ViewBuilder
-    var serverInfo: some View {
+    var compactServerInfo: some View {
         switch store.selectionPhase {
         case .selecting:
-            selectingRow
+            selectingRowCompact
         case let .selected(info):
-            selectedRow(info: info)
+            selectedRowCompact(info: info)
         }
     }
 
-    var selectingRow: some View {
-        HStack(alignment: .center, spacing: NymSpacing.l) {
-            scoreBarsView(score: .offline)
-            VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+    var selectingRowCompact: some View {
+        VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: .offline)
                 Text("Best server for my location")
-                    .nymTextStyle(.bodyLarge)
+                    .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: NymSpacing.s) {
+                Spacer()
+                upCaretView
+            }
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: .offline)
+                    .hidden()
+                    .accessibilityHidden(true)
+                HStack(spacing: NymSpacing.xs) {
                     Image(systemName: "globe")
-                        .font(.system(size: 10))
+                        .font(.system(size: 8))
                         .foregroundStyle(Color.Nym.textSecondary)
                         .accessibilityHidden(true)
                     Text("Searching best location")
                         .nymTextStyle(.bodySmall)
                         .foregroundStyle(Color.Nym.textSecondary)
                 }
+                Spacer()
+                downCaretView
+                    .opacity(animatedDisplayMode == .powerUser ? 1 : 0)
+                    .accessibilityHidden(store.displayMode == .oneClick)
             }
-            caretButton
         }
     }
 
-    func selectedRow(info: OneClickFeature.ServerInfo) -> some View {
-        VStack(alignment: .leading, spacing: NymSpacing.xxs) {
-            HStack(spacing: NymSpacing.l) {
+    func selectedRowCompact(info: OneClickFeature.ServerInfo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: NymSpacing.m) {
                 scoreBarsView(score: info.score)
                 GenericImage(imageName: info.location.countryCode.lowercased())
-                    .frame(width: 24, height: 24)
+                    .frame(width: 20, height: 20)
                     .clipShape(Circle())
                     .accessibilityLabel(Text(info.location.region))
                 Text(info.ipAddress)
-                    .nymTextStyle(.bodyLarge)
+                    .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textPrimary)
                 Spacer()
                 if info.supportsPostQuantum {
                     Image(systemName: "atom")
                         .foregroundStyle(Color.Nym.primary)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 16, height: 16)
                         .accessibilityLabel(Text("Post-quantum"))
                 }
-                caretButton
+                upCaretView
             }
-            Text("\(info.location.city), \(info.location.region)")
-                .nymTextStyle(.bodySmall)
-                .foregroundStyle(Color.Nym.textSecondary)
-                .padding(.leading, Constants.serverInfoIndent)
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: info.score)
+                    .hidden()
+                    .accessibilityHidden(true)
+                Color.clear
+                    .frame(width: 20, height: 20)
+                Text("\(info.location.city), \(info.location.region)")
+                    .nymTextStyle(.bodySmall)
+                    .foregroundStyle(Color.Nym.textSecondary)
+                Spacer()
+                downCaretView
+                    .opacity(animatedDisplayMode == .powerUser ? 1 : 0)
+                    .accessibilityHidden(store.displayMode == .oneClick)
+            }
         }
     }
 
@@ -90,14 +167,37 @@ private extension OneClickFeatureView {
             .accessibilityHidden(true)
     }
 
-    var caretButton: some View {
+    var upCaretView: some View {
         ImageButton(
             systemImageName: "chevron.up",
-            imageSize: 16,
+            imageSize: 20,
+            renderSize: 10,
+            layoutSize: 24,
             accessibilityLabel: "Expand",
-            accessibilityHint: "Reveals additional server options"
+            accessibilityHint: "Cycles to the next display mode"
         ) {
-            store.send(.caretButtonTapped)
+            store.send(.upCaretTapped)
+        }
+        .foregroundStyle(Color.Nym.gray1)
+    }
+
+    var downCaretView: some View {
+        ImageButton(
+            systemImageName: "chevron.down",
+            imageSize: 20,
+            renderSize: 10,
+            layoutSize: 24,
+            accessibilityLabel: "Collapse",
+            accessibilityHint: "Hides additional options"
+        ) {
+            store.send(.downCaretTapped)
+        }
+        .foregroundStyle(Color.Nym.gray1)
+    }
+
+    var speedModeToggle: some View {
+        SpeedModeToggle(speedMode: store.speedMode) { newMode in
+            store.send(.speedModeChanged(newMode))
         }
     }
 
@@ -110,10 +210,6 @@ private extension OneClickFeatureView {
             store.send(.connectButtonTapped)
         }
         .disabled(store.selectionPhase == .selecting)
-    }
-
-    enum Constants {
-        static let serverInfoIndent: CGFloat = 24 + NymSpacing.l
     }
 }
 
@@ -139,18 +235,112 @@ private extension OneClickFeature.ServerScore {
     }
 }
 
+// MARK: - SpeedModeToggle
+
+/// A horizontal pill-style toggle that switches between Fast and Anonymous speed modes.
+/// Labels on each side update their colour and weight to reflect the active mode.
+private struct SpeedModeToggle: View {
+    let speedMode: OneClickFeature.SpeedMode
+    let onToggle: (OneClickFeature.SpeedMode) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isPillHovered = false
+
+    var body: some View {
+        HStack(spacing: NymSpacing.l) {
+            Button { onToggle(.fast) } label: {
+                Text("Fast")
+                    .nymTextStyle(speedMode == .fast ? .bodyDefaultBold : .bodyDefault)
+                    .foregroundStyle(speedMode == .fast ? Color.Nym.primary : Color.Nym.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .buttonStyle(.plain)
+            .animation(.easeInOut(duration: 0.2), value: speedMode)
+
+            Button { onToggle(speedMode == .fast ? .anonymous : .fast) } label: {
+                ZStack {
+                    Capsule()
+                        .fill(Color.Nym.background)
+                    ZStack {
+                        Circle()
+                            .fill(thumbFill)
+                            .overlay(
+                                colorScheme == .light
+                                    ? Circle().stroke(Color.Nym.divider, lineWidth: 1)
+                                    : nil
+                            )
+                        thumbIcon
+                            .accessibilityHidden(true)
+                    }
+                    .shadow(
+                        color: speedMode == .fast ? Color.Nym.primary.opacity(1.0) : Color.clear,
+                        radius: 8,
+                        x: 0,
+                        y: 0
+                    )
+                    .clipShape(Circle())
+                    .frame(width: 28, height: 28)
+                    .offset(x: speedMode == .fast ? -20 : 20)
+                    .animation(.easeInOut(duration: 0.2), value: speedMode)
+                    if isPillHovered {
+                        Capsule()
+                            .fill(Color.Nym.white8)
+                    }
+                }
+                .frame(width: 80, height: 44)
+            }
+            .buttonStyle(.plain)
+            .onHover { isPillHovered = $0 }
+            .accessibilityLabel("Speed mode")
+            .accessibilityValue(speedMode == .fast ? "Fast" : "Anonymous")
+            .accessibilityHint("Tap to switch speed mode")
+
+            Button { onToggle(.anonymous) } label: {
+                Text("Anonymous")
+                    .nymTextStyle(speedMode == .anonymous ? .bodyDefaultBold : .bodyDefault)
+                    .foregroundStyle(speedMode == .anonymous ? Color.Nym.primary : Color.Nym.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .animation(.easeInOut(duration: 0.2), value: speedMode)
+        }
+    }
+
+    @ViewBuilder
+    private var thumbIcon: some View {
+        if speedMode == .fast {
+            Image(systemName: "bolt.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.Nym.primary)
+        } else {
+            Image(systemName: "eye.slash.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.Nym.primary)
+        }
+    }
+
+    private var thumbFill: Color {
+        switch (speedMode, colorScheme) {
+        case (.fast, .dark):      Color.Nym.background
+        case (.anonymous, .dark): Color.Nym.gray12
+        default:                  Color.Nym.white
+        }
+    }
+}
+
 // MARK: - Preview
 
-#Preview("Selecting") {
+#Preview("Selecting - OneClick") {
     OneClickFeatureView(
         store: Store(initialState: OneClickFeature.State()) {
             OneClickFeature()
         }
     )
+    .padding()
     .background(Color.Nym.backgroundCard)
 }
 
-#Preview("Selected") {
+#Preview("Selected - OneClick") {
     OneClickFeatureView(
         store: Store(initialState: OneClickFeature.State(
             selectionPhase: .selected(OneClickFeature.ServerInfo(
@@ -167,10 +357,11 @@ private extension OneClickFeature.ServerScore {
             OneClickFeature()
         }
     )
+    .padding()
     .background(Color.Nym.backgroundCard)
 }
 
-#Preview("Connected") {
+#Preview("Connected - OneClick") {
     OneClickFeatureView(
         store: Store(initialState: OneClickFeature.State(
             isConnected: true,
@@ -188,5 +379,28 @@ private extension OneClickFeature.ServerScore {
             OneClickFeature()
         }
     )
+    .padding()
+    .background(Color.Nym.backgroundCard)
+}
+
+#Preview("PowerUser Mode") {
+    OneClickFeatureView(
+        store: Store(initialState: OneClickFeature.State(
+            displayMode: .powerUser,
+            selectionPhase: .selected(OneClickFeature.ServerInfo(
+                location: OneClickFeature.ServerLocation(
+                    countryCode: "FR",
+                    region: "France",
+                    city: "Paris"
+                ),
+                ipAddress: "169.128.6.93",
+                score: .high,
+                supportsPostQuantum: true
+            ))
+        )) {
+            OneClickFeature()
+        }
+    )
+    .padding()
     .background(Color.Nym.backgroundCard)
 }

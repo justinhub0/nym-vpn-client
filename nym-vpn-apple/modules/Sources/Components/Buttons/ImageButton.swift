@@ -20,6 +20,8 @@ public struct ImageButton: View {
     private let imageName: String?
     private let systemImageName: String?
     private let imageSize: CGFloat
+    private let renderSize: CGFloat?
+    private let layoutSize: CGFloat?
     private let accessibilityLabel: LocalizedStringKey
     private let accessibilityHint: LocalizedStringKey?
     private let action: () -> Void
@@ -32,6 +34,8 @@ public struct ImageButton: View {
     public init(
         imageName: String,
         imageSize: CGFloat,
+        renderSize: CGFloat? = nil,
+        layoutSize: CGFloat? = nil,
         accessibilityLabel: LocalizedStringKey,
         accessibilityHint: LocalizedStringKey? = nil,
         action: @escaping () -> Void
@@ -39,6 +43,8 @@ public struct ImageButton: View {
         self.imageName = imageName
         self.systemImageName = nil
         self.imageSize = imageSize
+        self.renderSize = renderSize
+        self.layoutSize = layoutSize
         self.accessibilityLabel = accessibilityLabel
         self.accessibilityHint = accessibilityHint
         self.action = action
@@ -47,6 +53,8 @@ public struct ImageButton: View {
     public init(
         systemImageName: String,
         imageSize: CGFloat,
+        renderSize: CGFloat? = nil,
+        layoutSize: CGFloat? = nil,
         accessibilityLabel: LocalizedStringKey,
         accessibilityHint: LocalizedStringKey? = nil,
         action: @escaping () -> Void
@@ -54,6 +62,8 @@ public struct ImageButton: View {
         self.imageName = nil
         self.systemImageName = systemImageName
         self.imageSize = imageSize
+        self.renderSize = renderSize
+        self.layoutSize = layoutSize
         self.accessibilityLabel = accessibilityLabel
         self.accessibilityHint = accessibilityHint
         self.action = action
@@ -64,14 +74,16 @@ public struct ImageButton: View {
     public var body: some View {
         Button(action: action) {
             image
+                .frame(width: renderSize ?? imageSize, height: renderSize ?? imageSize)
                 .frame(width: imageSize, height: imageSize)
                 .background(hoverCircle)
                 .frame(
                     minWidth: AccessibilityConstants.MinTapTarget.size,
-                    minHeight: AccessibilityConstants.MinTapTarget.size
+                    minHeight: layoutSize ?? AccessibilityConstants.MinTapTarget.size
                 )
         }
         .buttonStyle(.plain)
+        .contentShape(Rectangle().inset(by: tapTargetInset))
         .onHover { isHovered = $0 }
         .accessibilityLabel(Text(accessibilityLabel))
         .accessibilityHintIfPresent(accessibilityHint)
@@ -79,6 +91,15 @@ public struct ImageButton: View {
     }
 
     // MARK: Helpers
+
+    /// Negative inset that expands the content shape to the full 44-pt tap target when
+    /// a reduced `layoutSize` is in use; zero otherwise.
+    private var tapTargetInset: CGFloat {
+        guard let layoutSize, layoutSize < AccessibilityConstants.MinTapTarget.size else {
+            return 0
+        }
+        return -((AccessibilityConstants.MinTapTarget.size - layoutSize) / 2)
+    }
 
     @ViewBuilder
     private var image: some View {
