@@ -5,7 +5,10 @@ import SwiftUI
 public struct OneClickFeatureView: View {
     let store: StoreOf<OneClickFeature>
 
-    @State private var baseHeight: CGFloat = 0
+    @Environment(\.colorScheme) private var colorScheme
+
+    @State private var staticBaseHeight: CGFloat = 0
+    @State private var nerdSectionHeight: CGFloat = 0
     @State private var powerUserHeight: CGFloat = 0
     @State private var animatedDisplayMode: OneClickFeature.DisplayMode = .oneClick
 
@@ -34,23 +37,63 @@ public struct OneClickFeatureView: View {
 
             // Base section — always visible; its height drives the clip boundary
             VStack(spacing: NymSpacing.m) {
-                compactServerInfo
+                VStack(alignment: .leading, spacing: 0) {
+                    // "Nym exit node" label — clips in when entering nerd mode
+                    Text("Nym exit node")
+                        .nymTextStyle(.bodySmall)
+                        .foregroundStyle(Color.Nym.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: animatedDisplayMode == .nerd ? 20 : 0)
+                        .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.s : 0)
+                        .opacity(animatedDisplayMode == .nerd ? 1 : 0)
+                        .clipped()
+                        .accessibilityHidden(store.displayMode != .nerd)
+                    compactServerInfo
+                    // Nerd entry section — clips in below the exit node rows
+                    nerdEntrySection
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(
+                            GeometryReader { geo in
+                                Color.clear
+                                    .onAppear { nerdSectionHeight = geo.size.height }
+                                    .onChange(of: geo.size.height) { _, h in nerdSectionHeight = h }
+                            }
+                        )
+                        .frame(height: animatedDisplayMode == .nerd ? nerdSectionHeight : 0, alignment: .top)
+                        .clipped()
+                        .accessibilityHidden(store.displayMode != .nerd)
+                }
                 connectButton
             }
             .padding(.horizontal, NymSpacing.default)
             .padding(.top, NymSpacing.m)
             .padding(.bottom, NymSpacing.component)
             .background(
-                GeometryReader { geo in
-                    Color.clear
-                        .onAppear { baseHeight = geo.size.height }
-                        .onChange(of: geo.size.height) { _, h in baseHeight = h }
+                // Measures only the static content (no exit label, no nerd section) so the
+                // outer frame height stays stable during nerd-mode animations.
+                VStack(spacing: NymSpacing.m) {
+                    compactServerInfo
+                    connectButton
                 }
+                .padding(.horizontal, NymSpacing.default)
+                .padding(.top, NymSpacing.m)
+                .padding(.bottom, NymSpacing.component)
+                .hidden()
+                .accessibilityHidden(true)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear
+                            .onAppear { staticBaseHeight = geo.size.height }
+                            .onChange(of: geo.size.height) { _, h in staticBaseHeight = h }
+                    }
+                )
             )
         }
         .frame(
-            height: baseHeight > 0 && powerUserHeight > 0
-                ? (animatedDisplayMode == .oneClick ? baseHeight : baseHeight + powerUserHeight)
+            height: staticBaseHeight > 0 && powerUserHeight > 0
+                ? (animatedDisplayMode == .oneClick
+                    ? staticBaseHeight
+                    : staticBaseHeight + powerUserHeight + (animatedDisplayMode == .nerd ? 20 + nerdSectionHeight : 0))
                 : nil,
             alignment: .bottom
         )
@@ -63,7 +106,7 @@ public struct OneClickFeatureView: View {
         }
         .task { await store.send(.task).finish() }
         #if os(iOS)
-        .gesture(
+        .simultaneousGesture(
             DragGesture(minimumDistance: 40)
                 .onEnded { value in
                     if value.translation.height < 0 {
@@ -115,7 +158,7 @@ private extension OneClickFeatureView {
                 }
                 Spacer()
                 downCaretView
-                    .opacity(animatedDisplayMode == .powerUser ? 1 : 0)
+                    .opacity(animatedDisplayMode != .oneClick ? 1 : 0)
                     .accessibilityHidden(store.displayMode == .oneClick)
             }
         }
@@ -135,7 +178,7 @@ private extension OneClickFeatureView {
                 Spacer()
                 if info.supportsPostQuantum {
                     Image(systemName: "atom")
-                        .foregroundStyle(Color.Nym.primary)
+                        .foregroundStyle(colorScheme == .dark ? Color.Nym.primary : Color.Nym.textPrimary)
                         .frame(width: 16, height: 16)
                         .accessibilityLabel(Text("Post-quantum"))
                 }
@@ -152,7 +195,7 @@ private extension OneClickFeatureView {
                     .foregroundStyle(Color.Nym.textSecondary)
                 Spacer()
                 downCaretView
-                    .opacity(animatedDisplayMode == .powerUser ? 1 : 0)
+                    .opacity(animatedDisplayMode != .oneClick ? 1 : 0)
                     .accessibilityHidden(store.displayMode == .oneClick)
             }
         }
@@ -179,6 +222,7 @@ private extension OneClickFeatureView {
             store.send(.upCaretTapped)
         }
         .foregroundStyle(Color.Nym.gray1)
+        .opacity(animatedDisplayMode != .nerd ? 1 : 0)
     }
 
     var downCaretView: some View {
@@ -193,6 +237,78 @@ private extension OneClickFeatureView {
             store.send(.downCaretTapped)
         }
         .foregroundStyle(Color.Nym.gray1)
+    }
+
+    @ViewBuilder
+    var nerdEntrySection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Nym entry node")
+                .nymTextStyle(.bodySmall)
+                .foregroundStyle(Color.Nym.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.s : 0)
+                .padding(.top, NymSpacing.m)
+            switch store.entrySelectionPhase {
+            case .selecting:
+                selectingEntryRowCompact
+            case let .selected(info):
+                selectedEntryRowCompact(info: info)
+            }
+        }
+    }
+
+    var selectingEntryRowCompact: some View {
+        VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: .offline)
+                Text("Best server for my location")
+                    .nymTextStyle(.bodySmall)
+                    .foregroundStyle(Color.Nym.textPrimary)
+                Spacer()
+            }
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: .offline)
+                    .hidden()
+                    .accessibilityHidden(true)
+                HStack(spacing: NymSpacing.xs) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 8))
+                        .foregroundStyle(Color.Nym.textSecondary)
+                        .accessibilityHidden(true)
+                    Text("Searching best location")
+                        .nymTextStyle(.bodySmall)
+                        .foregroundStyle(Color.Nym.textSecondary)
+                }
+                Spacer()
+            }
+        }
+    }
+
+    func selectedEntryRowCompact(info: OneClickFeature.ServerInfo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: info.score)
+                GenericImage(imageName: info.location.countryCode.lowercased())
+                    .frame(width: 20, height: 20)
+                    .clipShape(Circle())
+                    .accessibilityLabel(Text(info.location.region))
+                Text(info.ipAddress)
+                    .nymTextStyle(.bodySmall)
+                    .foregroundStyle(Color.Nym.textPrimary)
+                Spacer()
+            }
+            HStack(alignment: .center, spacing: NymSpacing.m) {
+                scoreBarsView(score: info.score)
+                    .hidden()
+                    .accessibilityHidden(true)
+                Color.clear
+                    .frame(width: 20, height: 20)
+                Text("\(info.location.city), \(info.location.region)")
+                    .nymTextStyle(.bodySmall)
+                    .foregroundStyle(Color.Nym.textSecondary)
+                Spacer()
+            }
+        }
     }
 
     var speedModeToggle: some View {
@@ -372,6 +488,38 @@ private struct SpeedModeToggle: View {
                     city: "Paris"
                 ),
                 ipAddress: "169.128.6.93",
+                score: .high,
+                supportsPostQuantum: true
+            ))
+        )) {
+            OneClickFeature()
+        }
+    )
+    .padding()
+    .background(Color.Nym.backgroundCard)
+}
+
+#Preview("Nerd Mode") {
+    OneClickFeatureView(
+        store: Store(initialState: OneClickFeature.State(
+            displayMode: .nerd,
+            entrySelectionPhase: .selected(OneClickFeature.ServerInfo(
+                location: OneClickFeature.ServerLocation(
+                    countryCode: "PL",
+                    region: "Poland",
+                    city: "Warsaw"
+                ),
+                ipAddress: "185.129.61.3",
+                score: .medium,
+                supportsPostQuantum: false
+            )),
+            selectionPhase: .selected(OneClickFeature.ServerInfo(
+                location: OneClickFeature.ServerLocation(
+                    countryCode: "HU",
+                    region: "Hungary",
+                    city: "Budapest"
+                ),
+                ipAddress: "185.220.101.47",
                 score: .high,
                 supportsPostQuantum: true
             ))

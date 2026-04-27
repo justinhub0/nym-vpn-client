@@ -51,6 +51,10 @@ public extension Color {
         // MARK: UI Chrome
         /// Divider / separator line
         public static let divider = Color("Nym.Divider", bundle: .module)
+        /// Mid-gray — used for subtle icons and inactive carets (#B0ADB6)
+        public static let gray1   = Color("Nym.Gray1",   bundle: .module)
+        /// Very dark near-black gray — anonymous mode thumb in dark (#1D1D1F)
+        public static let gray12  = Color("Nym.Gray12",  bundle: .module)
         /// Icon default
         public static let icon    = Color("Nym.Icon",    bundle: .module)
         /// Pure black

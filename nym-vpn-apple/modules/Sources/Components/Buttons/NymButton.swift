@@ -131,7 +131,7 @@ public struct NymButton: View {
 #if DEBUG
 #Preview {
     VStack(spacing: NymSpacing.m) {
-        NymButton("Connect", style: .primary) {}
+        NymButton("Connect", style: .primary, cornerRadius: 28) {}
         NymButton("Learn more", style: .secondary) {}
         NymButton("Skip", style: .textOnly) {}
         NymButton("Delete account", style: .destructive) {}
