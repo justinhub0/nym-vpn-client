@@ -21,17 +21,17 @@ public extension NymSnackbar {
     struct Item: Equatable, Identifiable {
         public let id: UUID
         public var style: Style
-        public var title: LocalizedStringKey
-        public var message: LocalizedStringKey?
+        public var title: String
+        public var message: String?
         /// When non-nil a pill action button is shown at the bottom-trailing corner.
-        public var actionTitle: LocalizedStringKey?
+        public var actionTitle: String?
 
         public init(
             id: UUID = UUID(),
             style: Style,
-            title: LocalizedStringKey,
-            message: LocalizedStringKey? = nil,
-            actionTitle: LocalizedStringKey? = nil
+            title: String,
+            message: String? = nil,
+            actionTitle: String? = nil
         ) {
             self.id = id
             self.style = style
@@ -76,9 +76,9 @@ public struct NymSnackbar: View {
             }
         }
         .padding(NymSpacing.l)
-        .background(item.style.backgroundColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .shadow(color: Color.black.opacity(0.30), radius: 2, x: 0, y: 1)
-        .shadow(color: Color.black.opacity(0.15), radius: 6, x: 0, y: 2)
+        .background(item.style.backgroundColor, in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous))
+        .shadow(color: Color.black.opacity(Constants.Shadow.innerOpacity), radius: Constants.Shadow.innerRadius, x: 0, y: Constants.Shadow.innerY)
+        .shadow(color: Color.black.opacity(Constants.Shadow.outerOpacity), radius: Constants.Shadow.outerRadius, x: 0, y: Constants.Shadow.outerY)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
     }
@@ -90,7 +90,7 @@ public struct NymSnackbar: View {
         Image(systemName: item.style.systemImageName)
             .resizable()
             .scaledToFit()
-            .frame(width: 24, height: 24)
+            .frame(width: Constants.Icon.size, height: Constants.Icon.size)
             .foregroundStyle(item.style.iconColor)
             .accessibilityHidden(true)
     }
@@ -119,15 +119,15 @@ public struct NymSnackbar: View {
             Image(systemName: "xmark")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 14, height: 14)
+                .frame(width: Constants.CloseButton.imageSize, height: Constants.CloseButton.imageSize)
                 .foregroundStyle(item.style.contentColor.opacity(0.6))
-                .frame(width: 24, height: 24)
+                .frame(width: Constants.CloseButton.frameSize, height: Constants.CloseButton.frameSize)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Dismiss", bundle: .module))
+        .accessibilityLabel(Text("snackbar.dismiss".localizedString))
     }
 
-    private func actionButton(title: LocalizedStringKey) -> some View {
+    private func actionButton(title: String) -> some View {
         Button {
             onAction?()
         } label: {
@@ -138,10 +138,35 @@ public struct NymSnackbar: View {
                 .padding(.vertical, NymSpacing.s)
                 .overlay(
                     Capsule()
-                        .strokeBorder(item.style.contentColor, lineWidth: 1.5)
+                        .strokeBorder(item.style.contentColor, lineWidth: Constants.ActionButton.borderWidth)
                 )
         }
         .buttonStyle(.plain)
+    }
+    private enum Constants {
+        static let cornerRadius: CGFloat = 12
+
+        enum Icon {
+            static let size: CGFloat = 24
+        }
+
+        enum CloseButton {
+            static let imageSize: CGFloat = 14
+            static let frameSize: CGFloat = 24
+        }
+
+        enum ActionButton {
+            static let borderWidth: CGFloat = 1.5
+        }
+
+        enum Shadow {
+            static let innerRadius: CGFloat = 2
+            static let innerY: CGFloat = 1
+            static let innerOpacity: Double = 0.30
+            static let outerRadius: CGFloat = 6
+            static let outerY: CGFloat = 2
+            static let outerOpacity: Double = 0.15
+        }
     }
 }
 

@@ -76,9 +76,9 @@ public struct NymSnackbarFeature {
             NymSnackbar.Item(
                 id: id,
                 style: style,
-                title: LocalizedStringKey(title),
-                message: message.map { LocalizedStringKey($0) },
-                actionTitle: actionTitle.map { LocalizedStringKey($0) }
+                title: title,
+                message: message,
+                actionTitle: actionTitle
             )
         }
     }

@@ -14,15 +14,15 @@ import SwiftUI
 public struct NymToggle: View {
     // MARK: Properties
 
-    private let label: LocalizedStringKey
-    private let subtitle: LocalizedStringKey?
+    private let label: String
+    private let subtitle: String?
     @Binding private var isOn: Bool
 
     // MARK: Init
 
     public init(
-        _ label: LocalizedStringKey,
-        subtitle: LocalizedStringKey? = nil,
+        _ label: String,
+        subtitle: String? = nil,
         isOn: Binding<Bool>
     ) {
         self.label = label
@@ -35,12 +35,12 @@ public struct NymToggle: View {
     public var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: NymSpacing.xxs) {
-                Text(label)
+                Text(verbatim: label)
                     .nymTextStyle(.titleSmall)
                     .foregroundStyle(Color.Nym.textPrimary)
 
                 if let subtitle {
-                    Text(subtitle)
+                    Text(verbatim: subtitle)
                         .nymTextStyle(.bodySmall)
                         .foregroundStyle(Color.Nym.textSecondary)
                 }
@@ -53,7 +53,7 @@ public struct NymToggle: View {
         // Disconnect if the internet drops."). Without this explicit override
         // SwiftUI composes both texts into one label, which means the hint
         // information would appear before the state announcement.
-        .accessibilityLabel(Text(label))
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityHintIfPresent(subtitle)
     }
 }

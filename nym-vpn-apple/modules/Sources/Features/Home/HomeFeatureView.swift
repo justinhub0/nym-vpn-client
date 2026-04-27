@@ -44,10 +44,10 @@ private extension HomeFeatureView {
     // TODO: Remove — temporary buttons for drawer switching demo
     var drawerToggleButtons: some View {
         HStack(spacing: NymSpacing.m) {
-            NymButton("Login", style: store.drawerContent.is(\.login) ? .primary : .secondary) {
+            NymButton("home.drawerToggle.login".localizedString, style: store.drawerContent.is(\.login) ? .primary : .secondary) {
                 store.send(.drawerLoginButtonTapped)
             }
-            NymButton("One-click", style: store.drawerContent.is(\.oneClick) ? .primary : .secondary) {
+            NymButton("home.drawerToggle.oneClick".localizedString, style: store.drawerContent.is(\.oneClick) ? .primary : .secondary) {
                 store.send(.drawerOneClickButtonTapped)
             }
         }
@@ -100,7 +100,7 @@ private extension HomeFeatureView {
             ImageButton(
                 systemImageName: "moon.circle",
                 imageSize: Constants.NavigationBar.LeadingIcon.size,
-                accessibilityLabel: "Theme"
+                accessibilityLabel: "home.navigationBar.theme.accessibilityLabel".localizedString
             ) {
                 store.send(.leadingButtonTapped)
             }
@@ -109,7 +109,7 @@ private extension HomeFeatureView {
             ImageButton(
                 systemImageName: "gear",
                 imageSize: Constants.NavigationBar.TrailingIcon.size,
-                accessibilityLabel: "Settings"
+                accessibilityLabel: "home.navigationBar.settings.accessibilityLabel".localizedString
             ) {
                 store.send(.trailingButtonTapped)
             }

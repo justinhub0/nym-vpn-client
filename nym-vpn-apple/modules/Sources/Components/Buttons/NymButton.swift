@@ -67,7 +67,7 @@ public struct NymButton: View {
 
     // MARK: Properties
 
-    private let label: LocalizedStringKey
+    private let label: String
     private let style: Style
     private let cornerRadius: CGFloat
     private let action: () -> Void
@@ -78,7 +78,7 @@ public struct NymButton: View {
     // MARK: Init
 
     public init(
-        _ label: LocalizedStringKey,
+        _ label: String,
         style: Style = .primary,
         cornerRadius: CGFloat = 8,
         isDisabled: Bool = false,
@@ -100,11 +100,11 @@ public struct NymButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Text(label)
+            Text(verbatim: label)
                 .nymTextStyle(.titleSmall)
                 .foregroundStyle(effectiveForeground)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
+                .frame(height: Constants.height)
                 .background(effectiveBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius)
@@ -118,6 +118,10 @@ public struct NymButton: View {
     }
 
     // MARK: Helpers
+
+    private enum Constants {
+        static let height: CGFloat = 56
+    }
 
     private var effectiveForeground: Color {
         if !isEnabled && style == .connecting { return .Nym.gray12 }

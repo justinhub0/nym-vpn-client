@@ -47,13 +47,19 @@ public struct DrawerView<Tag: Hashable, Content: View>: View {
     }
 
     private func slideOut() {
-        withAnimation(.easeIn(duration: 0.25)) {
-            offsetY = 800
+        withAnimation(.easeIn(duration: Constants.slideOutDuration)) {
+            offsetY = Constants.slideOutOffset
         } completion: {
             onTransitionCompleted()
-            withAnimation(.spring(duration: 0.35)) {
+            withAnimation(.spring(duration: Constants.slideInDuration)) {
                 offsetY = 0
             }
         }
+    }
+
+    private enum Constants {
+        static let slideOutOffset: CGFloat = 800
+        static let slideOutDuration: Double = 0.25
+        static let slideInDuration: Double = 0.35
     }
 }

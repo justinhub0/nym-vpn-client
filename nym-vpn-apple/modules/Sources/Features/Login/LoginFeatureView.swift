@@ -10,7 +10,7 @@ public struct LoginFeatureView: View {
     }
 
     public var body: some View {
-        Text("Login")
+        Text("login.placeholder".localizedString)
             .padding(NymSpacing.section)
     }
 }

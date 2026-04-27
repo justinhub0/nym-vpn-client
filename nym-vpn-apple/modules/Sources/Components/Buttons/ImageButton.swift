@@ -22,8 +22,8 @@ public struct ImageButton: View {
     private let imageSize: CGFloat
     private let renderSize: CGFloat?
     private let layoutSize: CGFloat?
-    private let accessibilityLabel: LocalizedStringKey
-    private let accessibilityHint: LocalizedStringKey?
+    private let accessibilityLabel: String
+    private let accessibilityHint: String?
     private let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -36,8 +36,8 @@ public struct ImageButton: View {
         imageSize: CGFloat,
         renderSize: CGFloat? = nil,
         layoutSize: CGFloat? = nil,
-        accessibilityLabel: LocalizedStringKey,
-        accessibilityHint: LocalizedStringKey? = nil,
+        accessibilityLabel: String,
+        accessibilityHint: String? = nil,
         action: @escaping () -> Void
     ) {
         self.imageName = imageName
@@ -55,8 +55,8 @@ public struct ImageButton: View {
         imageSize: CGFloat,
         renderSize: CGFloat? = nil,
         layoutSize: CGFloat? = nil,
-        accessibilityLabel: LocalizedStringKey,
-        accessibilityHint: LocalizedStringKey? = nil,
+        accessibilityLabel: String,
+        accessibilityHint: String? = nil,
         action: @escaping () -> Void
     ) {
         self.imageName = nil
@@ -85,7 +85,7 @@ public struct ImageButton: View {
         .buttonStyle(.plain)
         .contentShape(Rectangle().inset(by: tapTargetInset))
         .onHover { isHovered = $0 }
-        .accessibilityLabel(Text(accessibilityLabel))
+        .accessibilityLabel(Text(verbatim: accessibilityLabel))
         .accessibilityHintIfPresent(accessibilityHint)
         .accessibilityAddTraits(.isButton)
     }
@@ -115,12 +115,18 @@ public struct ImageButton: View {
         if isHovered {
             Circle()
                 .fill(hoverColor)
-                .padding(-4)
+                .padding(-Constants.HoverCircle.expansion)
         }
     }
 
     private var hoverColor: Color {
         colorScheme == .dark ? Color.Nym.white8 : Color.Nym.backgroundHover.opacity(0.15)
+    }
+
+    private enum Constants {
+        enum HoverCircle {
+            static let expansion: CGFloat = 4
+        }
     }
 }
 

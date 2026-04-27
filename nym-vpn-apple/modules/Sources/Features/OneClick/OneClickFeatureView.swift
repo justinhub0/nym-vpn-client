@@ -39,11 +39,11 @@ public struct OneClickFeatureView: View {
             VStack(spacing: NymSpacing.m) {
                 VStack(alignment: .leading, spacing: 0) {
                     // "Nym exit node" label — clips in when entering nerd mode
-                    Text("Nym exit node")
+                    Text("oneClick.exitNode.label".localizedString)
                         .nymTextStyle(.bodySmall)
                         .foregroundStyle(Color.Nym.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: animatedDisplayMode == .nerd ? 20 : 0)
+                        .frame(height: animatedDisplayMode == .nerd ? Constants.ExitLabel.visibleHeight : 0)
                         .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.s : 0)
                         .opacity(animatedDisplayMode == .nerd ? 1 : 0)
                         .clipped()
@@ -93,21 +93,21 @@ public struct OneClickFeatureView: View {
             height: staticBaseHeight > 0 && powerUserHeight > 0
                 ? (animatedDisplayMode == .oneClick
                     ? staticBaseHeight
-                    : staticBaseHeight + powerUserHeight + (animatedDisplayMode == .nerd ? 20 + nerdSectionHeight : 0))
+                    : staticBaseHeight + powerUserHeight + (animatedDisplayMode == .nerd ? Constants.ExitLabel.visibleHeight + nerdSectionHeight : 0))
                 : nil,
             alignment: .bottom
         )
         .clipped()
         .onAppear { animatedDisplayMode = store.displayMode }
         .onChange(of: store.displayMode) { _, newMode in
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+            withAnimation(Constants.Animation.spring) {
                 animatedDisplayMode = newMode
             }
         }
         .task { await store.send(.task).finish() }
         #if os(iOS)
         .simultaneousGesture(
-            DragGesture(minimumDistance: 40)
+            DragGesture(minimumDistance: Constants.Gesture.dragThreshold)
                 .onEnded { value in
                     if value.translation.height < 0 {
                         store.send(.upCaretTapped)
@@ -137,7 +137,7 @@ private extension OneClickFeatureView {
         VStack(alignment: .leading, spacing: NymSpacing.xxs) {
             HStack(alignment: .center, spacing: NymSpacing.m) {
                 scoreBarsView(score: .offline)
-                Text("Best server for my location")
+                Text("oneClick.server.bestForLocation".localizedString)
                     .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textPrimary)
                 Spacer()
@@ -149,10 +149,10 @@ private extension OneClickFeatureView {
                     .accessibilityHidden(true)
                 HStack(spacing: NymSpacing.xs) {
                     Image(systemName: "globe")
-                        .font(.system(size: 8))
+                        .font(.system(size: Constants.GlobeIcon.fontSize))
                         .foregroundStyle(Color.Nym.textSecondary)
                         .accessibilityHidden(true)
-                    Text("Searching best location")
+                    Text("oneClick.server.searching".localizedString)
                         .nymTextStyle(.bodySmall)
                         .foregroundStyle(Color.Nym.textSecondary)
                 }
@@ -169,7 +169,7 @@ private extension OneClickFeatureView {
             HStack(alignment: .center, spacing: NymSpacing.m) {
                 scoreBarsView(score: info.score)
                 GenericImage(imageName: info.location.countryCode.lowercased())
-                    .frame(width: 20, height: 20)
+                    .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
                     .clipShape(Circle())
                     .accessibilityLabel(Text(info.location.region))
                 Text(info.ipAddress)
@@ -180,7 +180,7 @@ private extension OneClickFeatureView {
                     Image(systemName: "atom")
                         .foregroundStyle(colorScheme == .dark ? Color.Nym.primary : Color.Nym.textPrimary)
                         .frame(width: 16, height: 16)
-                        .accessibilityLabel(Text("Post-quantum"))
+                        .accessibilityLabel(Text(verbatim: "oneClick.server.postQuantum.accessibilityLabel".localizedString))
                 }
                 upCaretView
             }
@@ -189,7 +189,7 @@ private extension OneClickFeatureView {
                     .hidden()
                     .accessibilityHidden(true)
                 Color.clear
-                    .frame(width: 20, height: 20)
+                    .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
                 Text("\(info.location.city), \(info.location.region)")
                     .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textSecondary)
@@ -205,19 +205,19 @@ private extension OneClickFeatureView {
         Image(systemName: "cellularbars", variableValue: score.variableValue)
             .symbolRenderingMode(.palette)
             .foregroundStyle(score.activeColor, Color.Nym.icon.opacity(0.35))
-            .font(.system(size: 20))
-            .frame(width: 24, height: 24)
+            .font(.system(size: Constants.ScoreBars.iconSize))
+            .frame(width: Constants.ScoreBars.frameSize, height: Constants.ScoreBars.frameSize)
             .accessibilityHidden(true)
     }
 
     var upCaretView: some View {
         ImageButton(
             systemImageName: "chevron.up",
-            imageSize: 20,
-            renderSize: 10,
-            layoutSize: 24,
-            accessibilityLabel: "Expand",
-            accessibilityHint: "Cycles to the next display mode"
+            imageSize: Constants.CaretButton.imageSize,
+            renderSize: Constants.CaretButton.renderSize,
+            layoutSize: Constants.CaretButton.layoutSize,
+            accessibilityLabel: "oneClick.upCaret.accessibilityLabel".localizedString,
+            accessibilityHint: "oneClick.upCaret.accessibilityHint".localizedString
         ) {
             store.send(.upCaretTapped)
         }
@@ -228,11 +228,11 @@ private extension OneClickFeatureView {
     var downCaretView: some View {
         ImageButton(
             systemImageName: "chevron.down",
-            imageSize: 20,
-            renderSize: 10,
-            layoutSize: 24,
-            accessibilityLabel: "Collapse",
-            accessibilityHint: "Hides additional options"
+            imageSize: Constants.CaretButton.imageSize,
+            renderSize: Constants.CaretButton.renderSize,
+            layoutSize: Constants.CaretButton.layoutSize,
+            accessibilityLabel: "oneClick.downCaret.accessibilityLabel".localizedString,
+            accessibilityHint: "oneClick.downCaret.accessibilityHint".localizedString
         ) {
             store.send(.downCaretTapped)
         }
@@ -242,7 +242,7 @@ private extension OneClickFeatureView {
     @ViewBuilder
     var nerdEntrySection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Nym entry node")
+            Text("oneClick.entryNode.label".localizedString)
                 .nymTextStyle(.bodySmall)
                 .foregroundStyle(Color.Nym.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -261,7 +261,7 @@ private extension OneClickFeatureView {
         VStack(alignment: .leading, spacing: NymSpacing.xxs) {
             HStack(alignment: .center, spacing: NymSpacing.m) {
                 scoreBarsView(score: .offline)
-                Text("Best server for my location")
+                Text("oneClick.server.bestForLocation".localizedString)
                     .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textPrimary)
                 Spacer()
@@ -272,10 +272,10 @@ private extension OneClickFeatureView {
                     .accessibilityHidden(true)
                 HStack(spacing: NymSpacing.xs) {
                     Image(systemName: "globe")
-                        .font(.system(size: 8))
+                        .font(.system(size: Constants.GlobeIcon.fontSize))
                         .foregroundStyle(Color.Nym.textSecondary)
                         .accessibilityHidden(true)
-                    Text("Searching best location")
+                    Text("oneClick.server.searching".localizedString)
                         .nymTextStyle(.bodySmall)
                         .foregroundStyle(Color.Nym.textSecondary)
                 }
@@ -289,7 +289,7 @@ private extension OneClickFeatureView {
             HStack(alignment: .center, spacing: NymSpacing.m) {
                 scoreBarsView(score: info.score)
                 GenericImage(imageName: info.location.countryCode.lowercased())
-                    .frame(width: 20, height: 20)
+                    .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
                     .clipShape(Circle())
                     .accessibilityLabel(Text(info.location.region))
                 Text(info.ipAddress)
@@ -302,7 +302,7 @@ private extension OneClickFeatureView {
                     .hidden()
                     .accessibilityHidden(true)
                 Color.clear
-                    .frame(width: 20, height: 20)
+                    .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
                 Text("\(info.location.city), \(info.location.region)")
                     .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textSecondary)
@@ -321,18 +321,18 @@ private extension OneClickFeatureView {
         NymButton(
             connectButtonLabel,
             style: connectButtonStyle,
-            cornerRadius: 100
+            cornerRadius: Constants.ConnectButton.cornerRadius
         ) {
             store.send(.connectButtonTapped)
         }
         .disabled(store.connectState == .connecting || store.selectionPhase == .selecting)
     }
 
-    private var connectButtonLabel: LocalizedStringKey {
+    private var connectButtonLabel: String {
         switch store.connectState {
-        case .disconnected: "Tap to connect"
-        case .connecting:   "Connecting"
-        case .connected:    "Tap to disconnect"
+        case .disconnected: "oneClick.connectButton.disconnected".localizedString
+        case .connecting:   "oneClick.connectButton.connecting".localizedString
+        case .connected:    "oneClick.connectButton.connected".localizedString
         }
     }
 
@@ -341,6 +341,36 @@ private extension OneClickFeatureView {
         case .disconnected: .primary
         case .connecting:   .connecting
         case .connected:    .connected
+        }
+    }
+
+    private enum Constants {
+        enum Animation {
+            static let spring = SwiftUI.Animation.spring(response: 0.35, dampingFraction: 0.8)
+        }
+        enum Gesture {
+            static let dragThreshold: CGFloat = 40
+        }
+        enum ExitLabel {
+            static let visibleHeight: CGFloat = 20
+        }
+        enum ScoreBars {
+            static let iconSize: CGFloat = 20
+            static let frameSize: CGFloat = 24
+        }
+        enum FlagImage {
+            static let size: CGFloat = 20
+        }
+        enum GlobeIcon {
+            static let fontSize: CGFloat = 8
+        }
+        enum CaretButton {
+            static let imageSize: CGFloat = 20
+            static let renderSize: CGFloat = 10
+            static let layoutSize: CGFloat = 24
+        }
+        enum ConnectButton {
+            static let cornerRadius: CGFloat = 100
         }
     }
 }
@@ -381,13 +411,13 @@ private struct SpeedModeToggle: View {
     var body: some View {
         HStack(spacing: NymSpacing.l) {
             Button { onToggle(.fast) } label: {
-                Text("Fast")
+                Text("oneClick.speedMode.fast".localizedString)
                     .nymTextStyle(speedMode == .fast ? .bodyDefaultBold : .bodyDefault)
                     .foregroundStyle(speedMode == .fast ? Color.Nym.primary : Color.Nym.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .buttonStyle(.plain)
-            .animation(.easeInOut(duration: 0.2), value: speedMode)
+            .animation(.easeInOut(duration: Constants.speedModeToggleDuration), value: speedMode)
 
             Button { onToggle(speedMode == .fast ? .anonymous : .fast) } label: {
                 ZStack {
@@ -406,35 +436,37 @@ private struct SpeedModeToggle: View {
                     }
                     .shadow(
                         color: speedMode == .fast ? Color.Nym.primary.opacity(1.0) : Color.clear,
-                        radius: 8,
+                        radius: Constants.thumbShadowRadius,
                         x: 0,
                         y: 0
                     )
                     .clipShape(Circle())
-                    .frame(width: 28, height: 28)
-                    .offset(x: speedMode == .fast ? -20 : 20)
-                    .animation(.easeInOut(duration: 0.2), value: speedMode)
+                    .frame(width: Constants.thumbSize, height: Constants.thumbSize)
+                    .offset(x: speedMode == .fast ? -Constants.thumbOffset : Constants.thumbOffset)
+                    .animation(.easeInOut(duration: Constants.speedModeToggleDuration), value: speedMode)
                     if isPillHovered {
                         Capsule()
                             .fill(Color.Nym.white8)
                     }
                 }
-                .frame(width: 80, height: 44)
+                .frame(width: Constants.pillWidth, height: Constants.pillHeight)
             }
             .buttonStyle(.plain)
             .onHover { isPillHovered = $0 }
-            .accessibilityLabel("Speed mode")
-            .accessibilityValue(speedMode == .fast ? "Fast" : "Anonymous")
-            .accessibilityHint("Tap to switch speed mode")
+            .accessibilityLabel("oneClick.speedMode.accessibilityLabel".localizedString)
+            .accessibilityValue(speedMode == .fast
+                ? "oneClick.speedMode.fast".localizedString
+                : "oneClick.speedMode.anonymous".localizedString)
+            .accessibilityHint("oneClick.speedMode.accessibilityHint".localizedString)
 
             Button { onToggle(.anonymous) } label: {
-                Text("Anonymous")
+                Text("oneClick.speedMode.anonymous".localizedString)
                     .nymTextStyle(speedMode == .anonymous ? .bodyDefaultBold : .bodyDefault)
                     .foregroundStyle(speedMode == .anonymous ? Color.Nym.primary : Color.Nym.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .animation(.easeInOut(duration: 0.2), value: speedMode)
+            .animation(.easeInOut(duration: Constants.speedModeToggleDuration), value: speedMode)
         }
     }
 
@@ -442,11 +474,11 @@ private struct SpeedModeToggle: View {
     private var thumbIcon: some View {
         if speedMode == .fast {
             Image(systemName: "bolt.fill")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: Constants.thumbIconSize, weight: .semibold))
                 .foregroundStyle(Color.Nym.primary)
         } else {
             Image(systemName: "eye.slash.fill")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: Constants.thumbIconSize, weight: .semibold))
                 .foregroundStyle(Color.Nym.primary)
         }
     }
@@ -457,6 +489,16 @@ private struct SpeedModeToggle: View {
         case (.anonymous, .dark): Color.Nym.gray12
         default:                  Color.Nym.white
         }
+    }
+
+    private enum Constants {
+        static let thumbSize: CGFloat = 28
+        static let thumbOffset: CGFloat = 20
+        static let thumbShadowRadius: CGFloat = 8
+        static let thumbIconSize: CGFloat = 14
+        static let pillWidth: CGFloat = 80
+        static let pillHeight: CGFloat = 44
+        static let speedModeToggleDuration: Double = 0.2
     }
 }
 
