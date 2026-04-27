@@ -21,37 +21,46 @@ public struct NymButton: View {
         case textOnly
         /// Transparent with a red border — destructive action
         case destructive
+        /// Solid gray — in-progress connecting state (always rendered disabled)
+        case connecting
+        /// Transparent with gray border — connected / active state
+        case connected
 
         var backgroundColor: Color {
             switch self {
             case .primary:      .Nym.primary
+            case .connecting:   .Nym.gray1
             case .secondary,
                  .textOnly,
-                 .destructive:  .clear
+                 .destructive,
+                 .connected:    .clear
             }
         }
 
         var foregroundColor: Color {
             switch self {
-            case .primary:     .Nym.black
+            case .primary:      .Nym.black
+            case .connecting:   .Nym.gray12
             case .secondary,
-                 .textOnly:    .Nym.primary
-            case .destructive: .Nym.error
+                 .textOnly:     .Nym.primary
+            case .connected:    .Nym.textPrimary
+            case .destructive:  .Nym.error
             }
         }
 
         var borderColor: Color {
             switch self {
-            case .primary, .textOnly: .clear
-            case .secondary:          .Nym.primary
-            case .destructive:        .Nym.error
+            case .primary, .textOnly, .connecting:  .clear
+            case .secondary:                        .Nym.primary
+            case .destructive:                      .Nym.error
+            case .connected:                        .Nym.gray2
             }
         }
 
         var borderWidth: CGFloat {
             switch self {
-            case .primary, .textOnly: 0
-            case .secondary, .destructive: 1
+            case .primary, .textOnly, .connecting:      0
+            case .secondary, .destructive, .connected:  1
             }
         }
     }
@@ -111,18 +120,24 @@ public struct NymButton: View {
     // MARK: Helpers
 
     private var effectiveForeground: Color {
-        isEnabled ? style.foregroundColor : .Nym.textDisabled
+        if !isEnabled && style == .connecting { return .Nym.gray12 }
+        return isEnabled ? style.foregroundColor : .Nym.textDisabled
     }
 
     private var effectiveBackground: Color {
         guard isEnabled else {
-            return style == .primary ? .Nym.textDisabled.opacity(0.3) : .clear
+            switch style {
+            case .connecting: return .Nym.gray1
+            case .primary:    return .Nym.textDisabled.opacity(0.3)
+            default:          return .clear
+            }
         }
         return isHovered ? style.backgroundColor.opacity(0.75) : style.backgroundColor
     }
 
     private var effectiveBorderColor: Color {
-        isEnabled ? style.borderColor : .Nym.textDisabled.opacity(0.3)
+        if !isEnabled && style == .connecting { return .clear }
+        return isEnabled ? style.borderColor : .Nym.textDisabled.opacity(0.3)
     }
 }
 

@@ -319,13 +319,29 @@ private extension OneClickFeatureView {
 
     var connectButton: some View {
         NymButton(
-            store.isConnected ? "Disconnect" : "Tap to connect",
-            style: .primary,
+            connectButtonLabel,
+            style: connectButtonStyle,
             cornerRadius: 100
         ) {
             store.send(.connectButtonTapped)
         }
-        .disabled(store.selectionPhase == .selecting)
+        .disabled(store.connectState == .connecting || store.selectionPhase == .selecting)
+    }
+
+    private var connectButtonLabel: LocalizedStringKey {
+        switch store.connectState {
+        case .disconnected: "Tap to connect"
+        case .connecting:   "Connecting"
+        case .connected:    "Tap to disconnect"
+        }
+    }
+
+    private var connectButtonStyle: NymButton.Style {
+        switch store.connectState {
+        case .disconnected: .primary
+        case .connecting:   .connecting
+        case .connected:    .connected
+        }
     }
 }
 
@@ -480,7 +496,29 @@ private struct SpeedModeToggle: View {
 #Preview("Connected - OneClick") {
     OneClickFeatureView(
         store: Store(initialState: OneClickFeature.State(
-            isConnected: true,
+            connectState: .connected,
+            selectionPhase: .selected(OneClickFeature.ServerInfo(
+                location: OneClickFeature.ServerLocation(
+                    countryCode: "FR",
+                    region: "France",
+                    city: "Paris"
+                ),
+                ipAddress: "169.128.6.93",
+                score: .high,
+                supportsPostQuantum: true
+            ))
+        )) {
+            OneClickFeature()
+        }
+    )
+    .padding()
+    .background(Color.Nym.backgroundCard)
+}
+
+#Preview("Connecting - OneClick") {
+    OneClickFeatureView(
+        store: Store(initialState: OneClickFeature.State(
+            connectState: .connecting,
             selectionPhase: .selected(OneClickFeature.ServerInfo(
                 location: OneClickFeature.ServerLocation(
                     countryCode: "FR",

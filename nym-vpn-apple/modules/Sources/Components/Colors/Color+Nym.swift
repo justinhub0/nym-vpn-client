@@ -53,6 +53,8 @@ public extension Color {
         public static let divider = Color("Nym.Divider", bundle: .module)
         /// Mid-gray — used for subtle icons and inactive carets (#B0ADB6)
         public static let gray1   = Color("Nym.Gray1",   bundle: .module)
+        /// Darker mid-gray — used for connected button border (#66656A)
+        public static let gray2   = Color("Nym.Gray2",   bundle: .module)
         /// Very dark near-black gray — anonymous mode thumb in dark (#1D1D1F)
         public static let gray12  = Color("Nym.Gray12",  bundle: .module)
         /// Icon default

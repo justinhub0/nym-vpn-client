@@ -2,6 +2,14 @@ import ComposableArchitecture
 
 @Reducer
 public struct OneClickFeature {
+    // MARK: - ConnectState
+
+    public enum ConnectState: Equatable {
+        case connected
+        case connecting
+        case disconnected
+    }
+
     // MARK: - DisplayMode
 
     public enum DisplayMode: Equatable {
@@ -73,22 +81,22 @@ public struct OneClickFeature {
 
     @ObservableState
     public struct State: Equatable {
+        public var connectState: ConnectState
         public var displayMode: DisplayMode
         public var entrySelectionPhase: SelectionPhase
-        public var isConnected: Bool
         public var selectionPhase: SelectionPhase
         public var speedMode: SpeedMode
 
         public init(
+            connectState: ConnectState = .disconnected,
             displayMode: DisplayMode = .oneClick,
             entrySelectionPhase: SelectionPhase = .selecting,
-            isConnected: Bool = false,
             selectionPhase: SelectionPhase = .selecting,
             speedMode: SpeedMode = .fast
         ) {
+            self.connectState = connectState
             self.displayMode = displayMode
             self.entrySelectionPhase = entrySelectionPhase
-            self.isConnected = isConnected
             self.selectionPhase = selectionPhase
             self.speedMode = speedMode
         }
@@ -98,6 +106,7 @@ public struct OneClickFeature {
 
     public enum Action {
         case connectButtonTapped
+        case connectingCompleted
         case downCaretTapped
         case entryServerSelectionCompleted(ServerInfo)
         case serverSelectionCompleted(ServerInfo)
@@ -114,13 +123,28 @@ public struct OneClickFeature {
 
     // MARK: - Body
 
-    private enum CancelID { case serverSelection }
+    private enum CancelID { case connecting, serverSelection }
 
     public var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
             case .connectButtonTapped:
-                state.isConnected.toggle()
+                switch state.connectState {
+                case .disconnected:
+                    state.connectState = .connecting
+                    return .run { send in
+                        try await clock.sleep(for: .seconds(3))
+                        await send(.connectingCompleted)
+                    }
+                    .cancellable(id: CancelID.connecting)
+                case .connecting:
+                    return .none
+                case .connected:
+                    state.connectState = .disconnected
+                    return .cancel(id: CancelID.connecting)
+                }
+            case .connectingCompleted:
+                state.connectState = .connected
                 return .none
             case .downCaretTapped:
                 switch state.displayMode {
