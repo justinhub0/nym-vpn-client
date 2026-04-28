@@ -1,6 +1,7 @@
 import Components
 import ComposableArchitecture
 import OneClickFeature
+import SettingsListFeature
 import SwiftUI
 import WelcomeFeature
 
@@ -13,15 +14,22 @@ public struct AppFeatureView: View {
     }
 
     public var body: some View {
-        ZStack {
-            (colorScheme == .light ? Color(red: 0.835, green: 0.835, blue: 0.835) : Color.Nym.background)
-                .ignoresSafeArea()
-            VStack {
-                navigationBar
-                Spacer()
+        NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
+            ZStack {
+                (colorScheme == .light ? Color(red: 0.835, green: 0.835, blue: 0.835) : Color.Nym.background)
+                    .ignoresSafeArea()
+                VStack {
+                    navigationBar
+                    Spacer()
+                }
+                DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
+                    drawerContent
+                }
             }
-            DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
-                drawerContent
+        } destination: { store in
+            switch store.case {
+            case .settings(let settingsStore):
+                SettingsListFeatureView(store: settingsStore)
             }
         }
     }

@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import OneClickFeature
+import SettingsListFeature
 import WelcomeFeature
 
 @Reducer
@@ -7,6 +8,7 @@ public struct AppFeature {
     @ObservableState
     public struct State {
         var drawerContent: AppDrawerContent.State = .welcome(WelcomeFeature.State())
+        var path = StackState<AppPath.State>()
         var pendingDrawerContent: AppDrawerContent.State? = nil
     }
 
@@ -16,6 +18,7 @@ public struct AppFeature {
         case drawerOneClickButtonTapped
         case drawerTransitionCompleted
         case leadingButtonTapped
+        case path(StackActionOf<AppPath>)
         case trailingButtonTapped
     }
 
@@ -44,10 +47,13 @@ public struct AppFeature {
                 return .none
             case .leadingButtonTapped:
                 return .none
+            case .path:
+                return .none
             case .trailingButtonTapped:
-                state.pendingDrawerContent = .welcome(WelcomeFeature.State())
+                state.path.append(.settings(SettingsListFeature.State()))
                 return .none
             }
         }
+        .forEach(\.path, action: \.path)
     }
 }

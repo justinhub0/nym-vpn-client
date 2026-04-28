@@ -273,10 +273,22 @@ let features: [(Product, Target)] = [
             dependencies: [
                 .target(name: "Components"),
                 .target(name: "OneClickFeature"),
+                .target(name: "SettingsListFeature"),
                 .target(name: "WelcomeFeature"),
                 tca.1
             ],
             path: "Sources/Features/App"
+        )
+    ),
+    (
+        .library(name: "SettingsListFeature", targets: ["SettingsListFeature"]),
+        .target(
+            name: "SettingsListFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/Settings/SettingsListFeature"
         )
     )
 ]

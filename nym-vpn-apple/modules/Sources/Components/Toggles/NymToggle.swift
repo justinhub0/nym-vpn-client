@@ -16,6 +16,7 @@ public struct NymToggle: View {
 
     private let label: String
     private let subtitle: String?
+    private let systemImage: String?
     @Binding private var isOn: Bool
 
     // MARK: Init
@@ -23,10 +24,12 @@ public struct NymToggle: View {
     public init(
         _ label: String,
         subtitle: String? = nil,
+        systemImage: String? = nil,
         isOn: Binding<Bool>
     ) {
         self.label = label
         self.subtitle = subtitle
+        self.systemImage = systemImage
         _isOn = isOn
     }
 
@@ -34,15 +37,22 @@ public struct NymToggle: View {
 
     public var body: some View {
         Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: NymSpacing.xxs) {
-                Text(verbatim: label)
-                    .nymTextStyle(.titleSmall)
-                    .foregroundStyle(Color.Nym.textPrimary)
-
-                if let subtitle {
-                    Text(verbatim: subtitle)
-                        .nymTextStyle(.bodySmall)
+            HStack(spacing: NymSpacing.s) {
+                if let systemImage {
+                    GenericImage(systemImageName: systemImage)
                         .foregroundStyle(Color.Nym.textSecondary)
+                        .frame(width: 20, height: 20)
+                }
+                VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+                    Text(verbatim: label)
+                        .nymTextStyle(.titleSmall)
+                        .foregroundStyle(Color.Nym.textPrimary)
+
+                    if let subtitle {
+                        Text(verbatim: subtitle)
+                            .nymTextStyle(.bodySmall)
+                            .foregroundStyle(Color.Nym.textSecondary)
+                    }
                 }
             }
         }
