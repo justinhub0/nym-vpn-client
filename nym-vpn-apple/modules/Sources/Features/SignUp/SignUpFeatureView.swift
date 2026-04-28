@@ -17,6 +17,7 @@ public struct SignUpFeatureView: View {
             buttons
             socialsFootnote
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, NymSpacing.default)
         .padding(.vertical, NymSpacing.section)
     }

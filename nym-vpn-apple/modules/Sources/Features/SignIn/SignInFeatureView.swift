@@ -1,24 +1,41 @@
 import Components
 import ComposableArchitecture
+import PassphraseSignInFeature
 import SwiftUI
 
 public struct SignInFeatureView: View {
-    let store: StoreOf<SignInFeature>
+    @Bindable var store: StoreOf<SignInFeature>
+    @State private var cardHeight: CGFloat?
 
     public init(store: StoreOf<SignInFeature>) {
         self.store = store
     }
 
     public var body: some View {
-        VStack(spacing: NymSpacing.section) {
-            header
-            heading
-            subtitle
-            buttons
-            socialsFootnote
+        ZStack(alignment: .top) {
+            if store.destination == nil {
+                signInRoot
+                    .fixedSize(horizontal: false, vertical: true)
+                    .trackHeight { cardHeight = $0 }
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .leading).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
+            }
+            if let destinationStore = store.scope(state: \.destination, action: \.destination.presented) {
+                destinationView(store: destinationStore)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .trackHeight { cardHeight = $0 }
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .trailing).combined(with: .opacity)
+                    ))
+            }
         }
-        .padding(.horizontal, NymSpacing.default)
-        .padding(.vertical, NymSpacing.section)
+        .frame(maxWidth: .infinity)
+        .frame(height: cardHeight)
+        .animation(.easeInOut(duration: 0.3), value: store.destination == nil)
+        .clipped()
     }
 }
 
@@ -36,6 +53,18 @@ public struct SignInFeatureView: View {
 // MARK: - View helpers
 
 private extension SignInFeatureView {
+    var signInRoot: some View {
+        VStack(spacing: NymSpacing.section) {
+            header
+            heading
+            subtitle
+            buttons
+            socialsFootnote
+        }
+        .padding(.horizontal, NymSpacing.default)
+        .padding(.vertical, NymSpacing.section)
+    }
+
     var header: some View {
         ZStack {
             GenericImage(imageName: "logoText")
@@ -93,4 +122,27 @@ private extension SignInFeatureView {
             .foregroundStyle(Color.Nym.textSecondary)
             .multilineTextAlignment(.center)
     }
+
+    @ViewBuilder
+    func destinationView(store: Store<SignInDestination.State, SignInDestination.Action>) -> some View {
+        switch store.case {
+        case .passphraseSignIn(let passphraseStore):
+            PassphraseSignInFeatureView(store: passphraseStore)
+        }
+    }
 }
+
+// MARK: - trackHeight helper
+
+private extension View {
+    func trackHeight(action: @escaping (CGFloat) -> Void) -> some View {
+        background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { action(geo.size.height) }
+                    .onChange(of: geo.size.height) { _, newHeight in action(newHeight) }
+            }
+        )
+    }
+}
+

@@ -39741,6 +39741,39 @@
         }
       }
     },
+    "passphraseSignIn.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in"
+          }
+        }
+      }
+    },
+    "passphraseSignIn.loginButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login"
+          }
+        }
+      }
+    },
+    "passphraseSignIn.textArea.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your 24-word recovery phrase..."
+          }
+        }
+      }
+    },
     "signIn.socialsFootnote": {
       "extractionState": "manual",
       "localizations": {

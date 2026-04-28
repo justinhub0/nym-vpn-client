@@ -209,11 +209,23 @@ let persistence: [(Product, Target)] = [
 
 let features: [(Product, Target)] = [
     (
+        .library(name: "PassphraseSignInFeature", targets: ["PassphraseSignInFeature"]),
+        .target(
+            name: "PassphraseSignInFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/PassphraseSignIn"
+        )
+    ),
+    (
         .library(name: "SignInFeature", targets: ["SignInFeature"]),
         .target(
             name: "SignInFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "PassphraseSignInFeature"),
                 tca.1
             ],
             path: "Sources/Features/SignIn"

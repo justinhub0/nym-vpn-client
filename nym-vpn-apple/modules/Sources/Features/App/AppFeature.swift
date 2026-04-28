@@ -25,6 +25,9 @@ public struct AppFeature {
         }
         Reduce { state, action in
             switch action {
+            case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginButtonTapped)))))))):
+                state.pendingDrawerContent = .oneClick(OneClickFeature.State())
+                return .none
             case .drawerContent:
                 return .none
             case .drawerWelcomeButtonTapped:
@@ -42,6 +45,7 @@ public struct AppFeature {
             case .leadingButtonTapped:
                 return .none
             case .trailingButtonTapped:
+                state.pendingDrawerContent = .welcome(WelcomeFeature.State())
                 return .none
             }
         }

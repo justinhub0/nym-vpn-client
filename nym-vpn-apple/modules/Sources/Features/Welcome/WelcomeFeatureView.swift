@@ -16,6 +16,7 @@ public struct WelcomeFeatureView: View {
         ZStack(alignment: .top) {
             if store.destination == nil {
                 welcomeRoot
+                    .fixedSize(horizontal: false, vertical: true)
                     .trackHeight { cardHeight = $0 }
                     .transition(.asymmetric(
                         insertion: .move(edge: .leading).combined(with: .opacity),
@@ -24,6 +25,7 @@ public struct WelcomeFeatureView: View {
             }
             if let destinationStore = store.scope(state: \.destination, action: \.destination.presented) {
                 destinationView(store: destinationStore)
+                    .fixedSize(horizontal: false, vertical: true)
                     .trackHeight { cardHeight = $0 }
                     .transition(.asymmetric(
                         insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -31,6 +33,7 @@ public struct WelcomeFeatureView: View {
                     ))
             }
         }
+        .frame(maxWidth: .infinity)
         .frame(height: cardHeight)
         .animation(.easeInOut(duration: 0.3), value: store.destination == nil)
         .clipped()
@@ -121,19 +124,15 @@ private extension WelcomeFeatureView {
 
 private extension View {
     /// Reports the view's rendered height via `action` whenever it changes,
-    /// using a background GeometryReader. The update runs inside a
-    /// `withAnimation` block so that any `.frame(height:)` driven by the
-    /// result will animate smoothly.
-    func trackHeight(animation: Animation = .easeInOut(duration: 0.3), action: @escaping (CGFloat) -> Void) -> some View {
+    /// using a background GeometryReader. Height changes are reported
+    /// without their own animation transaction so the caller's enclosing
+    /// `.animation(value:)` modifier drives the transition cleanly.
+    func trackHeight(action: @escaping (CGFloat) -> Void) -> some View {
         background(
             GeometryReader { geo in
                 Color.clear
-                    .onAppear {
-                        withAnimation(animation) { action(geo.size.height) }
-                    }
-                    .onChange(of: geo.size.height) { _, newHeight in
-                        withAnimation(animation) { action(newHeight) }
-                    }
+                    .onAppear { action(geo.size.height) }
+                    .onChange(of: geo.size.height) { _, newHeight in action(newHeight) }
             }
         )
     }
