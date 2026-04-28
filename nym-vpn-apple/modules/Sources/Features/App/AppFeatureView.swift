@@ -111,7 +111,6 @@ private extension AppFeatureView {
         )
         .padding(.horizontal, NymSpacing.component)
         .padding(.vertical, NymSpacing.s)
-        .background(Color.white.ignoresSafeArea(edges: .top))
         .overlay {
             if shouldShowLogo {
                 GenericImage(imageName: "logoText")
@@ -121,6 +120,7 @@ private extension AppFeatureView {
             }
         }
         .clipped()
+        .background(Color.white.ignoresSafeArea(edges: .top))
         .animation(.easeInOut(duration: 0.35), value: shouldShowLogo)
     }
 }
