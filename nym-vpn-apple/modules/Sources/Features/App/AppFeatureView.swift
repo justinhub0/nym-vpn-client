@@ -62,12 +62,17 @@ private extension AppFeatureView {
         }
     }
 
+    var shouldShowLogo: Bool {
+        !(store.pendingDrawerContent ?? store.drawerContent).is(\.welcome)
+    }
+
     enum Constants {
         enum NavigationBar {
-            static let height: CGFloat = 86
+            static let heightWithLogo: CGFloat = 86
+            static let heightWithoutLogo: CGFloat = 64
 
             enum LeadingIcon {
-                static let size: CGFloat = 29
+                static let size: CGFloat = 24
             }
 
             enum Logo {
@@ -75,7 +80,7 @@ private extension AppFeatureView {
             }
 
             enum TrailingIcon {
-                static let size: CGFloat = 36
+                static let size: CGFloat = 24
             }
         }
     }
@@ -100,13 +105,22 @@ private extension AppFeatureView {
             }
             .padding(.leading, NymSpacing.s)
         }
-        .frame(height: Constants.NavigationBar.height)
+        .frame(height: shouldShowLogo
+            ? Constants.NavigationBar.heightWithLogo
+            : Constants.NavigationBar.heightWithoutLogo
+        )
         .padding(.horizontal, NymSpacing.component)
         .padding(.vertical, NymSpacing.s)
-        .background(Color.white)
+        .background(Color.white.ignoresSafeArea(edges: .top))
         .overlay {
-            GenericImage(imageName: "logoText")
-                .frame(width: Constants.NavigationBar.Logo.width)
+            if shouldShowLogo {
+                GenericImage(imageName: "logoText")
+                    .frame(width: Constants.NavigationBar.Logo.width)
+                    .allowsHitTesting(false)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
+        .clipped()
+        .animation(.easeInOut(duration: 0.35), value: shouldShowLogo)
     }
 }
