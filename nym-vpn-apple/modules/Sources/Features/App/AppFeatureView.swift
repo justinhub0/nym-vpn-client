@@ -1,13 +1,13 @@
 import Components
 import ComposableArchitecture
-import LoginFeature
 import OneClickFeature
 import SwiftUI
+import WelcomeFeature
 
-public struct HomeFeatureView: View {
-    @Bindable var store: StoreOf<HomeFeature>
+public struct AppFeatureView: View {
+    @Bindable var store: StoreOf<AppFeature>
 
-    public init(store: StoreOf<HomeFeature>) {
+    public init(store: StoreOf<AppFeature>) {
         self.store = store
     }
 
@@ -17,9 +17,6 @@ public struct HomeFeatureView: View {
             VStack {
                 navigationBar
                 Spacer()
-            }
-            .overlay {
-                drawerToggleButtons
             }
             DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
                 drawerContent
@@ -31,38 +28,24 @@ public struct HomeFeatureView: View {
 // MARK: - Preview
 
 #Preview {
-    HomeFeatureView(
-        store: Store(initialState: HomeFeature.State()) {
-            HomeFeature()
+    AppFeatureView(
+        store: Store(initialState: AppFeature.State()) {
+            AppFeature()
         }
     )
 }
 
 // MARK: - View helpers
 
-private extension HomeFeatureView {
-    // TODO: Remove — temporary buttons for drawer switching demo
-    var drawerToggleButtons: some View {
-        HStack(spacing: NymSpacing.m) {
-            NymButton("home.drawerToggle.login".localizedString, style: store.drawerContent.is(\.login) ? .primary : .secondary) {
-                store.send(.drawerLoginButtonTapped)
-            }
-            NymButton("home.drawerToggle.oneClick".localizedString, style: store.drawerContent.is(\.oneClick) ? .primary : .secondary) {
-                store.send(.drawerOneClickButtonTapped)
-            }
-        }
-        .padding(.horizontal, NymSpacing.l)
-        .padding(.bottom, NymSpacing.section)
-    }
-
+private extension AppFeatureView {
     enum DrawerTag: Hashable {
-        case login
+        case welcome
         case oneClick
     }
 
     var drawerTag: DrawerTag {
         switch store.pendingDrawerContent ?? store.drawerContent {
-        case .login: .login
+        case .welcome: .welcome
         case .oneClick: .oneClick
         }
     }
@@ -70,8 +53,8 @@ private extension HomeFeatureView {
     @ViewBuilder
     var drawerContent: some View {
         switch store.scope(state: \.drawerContent, action: \.drawerContent).case {
-        case .login(let loginStore):
-            LoginFeatureView(store: loginStore)
+        case .welcome(let welcomeStore):
+            WelcomeFeatureView(store: welcomeStore)
         case .oneClick(let oneClickStore):
             OneClickFeatureView(store: oneClickStore)
         }

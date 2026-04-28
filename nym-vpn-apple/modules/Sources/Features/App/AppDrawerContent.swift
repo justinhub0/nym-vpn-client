@@ -1,9 +1,9 @@
 import ComposableArchitecture
-import LoginFeature
 import OneClickFeature
+import WelcomeFeature
 
 @Reducer
-public enum HomeDrawerContent {
-    case login(LoginFeature)
+public enum AppDrawerContent {
     case oneClick(OneClickFeature)
+    case welcome(WelcomeFeature)
 }

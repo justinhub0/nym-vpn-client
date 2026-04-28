@@ -1,18 +1,18 @@
 import ComposableArchitecture
-import LoginFeature
 import OneClickFeature
+import WelcomeFeature
 
 @Reducer
-public struct HomeFeature {
+public struct AppFeature {
     @ObservableState
     public struct State {
-        var drawerContent: HomeDrawerContent.State = .login(LoginFeature.State())
-        var pendingDrawerContent: HomeDrawerContent.State? = nil
+        var drawerContent: AppDrawerContent.State = .welcome(WelcomeFeature.State())
+        var pendingDrawerContent: AppDrawerContent.State? = nil
     }
 
     public enum Action {
-        case drawerContent(HomeDrawerContent.Action)
-        case drawerLoginButtonTapped
+        case drawerContent(AppDrawerContent.Action)
+        case drawerWelcomeButtonTapped
         case drawerOneClickButtonTapped
         case drawerTransitionCompleted
         case leadingButtonTapped
@@ -21,14 +21,14 @@ public struct HomeFeature {
 
     public var body: some ReducerOf<Self> {
         Scope(state: \.drawerContent, action: \.drawerContent) {
-            HomeDrawerContent.body
+            AppDrawerContent.body
         }
         Reduce { state, action in
             switch action {
             case .drawerContent:
                 return .none
-            case .drawerLoginButtonTapped:
-                state.pendingDrawerContent = .login(LoginFeature.State())
+            case .drawerWelcomeButtonTapped:
+                state.pendingDrawerContent = .welcome(WelcomeFeature.State())
                 return .none
             case .drawerOneClickButtonTapped:
                 state.pendingDrawerContent = .oneClick(OneClickFeature.State())

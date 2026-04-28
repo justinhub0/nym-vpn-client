@@ -117,7 +117,8 @@ let libraries: [(Product, Target)] = [
                 .copy("Resources/Fonts/LabGrotesque-Regular.ttf"),
                 .copy("Resources/Fonts/LabGrotesqueMono-Regular.ttf"),
                 .copy("Resources/Fonts/LabGrotesqueMono-Bold.ttf"),
-                .process("Resources/Colors.xcassets")
+                .process("Resources/Colors.xcassets"),
+                .process("Resources/Localizable.xcstrings")
             ]
         )
     )
@@ -208,14 +209,38 @@ let persistence: [(Product, Target)] = [
 
 let features: [(Product, Target)] = [
     (
-        .library(name: "LoginFeature", targets: ["LoginFeature"]),
+        .library(name: "SignInFeature", targets: ["SignInFeature"]),
         .target(
-            name: "LoginFeature",
+            name: "SignInFeature",
             dependencies: [
                 .target(name: "Components"),
                 tca.1
             ],
-            path: "Sources/Features/Login"
+            path: "Sources/Features/SignIn"
+        )
+    ),
+    (
+        .library(name: "SignUpFeature", targets: ["SignUpFeature"]),
+        .target(
+            name: "SignUpFeature",
+            dependencies: [
+                .target(name: "Components"),
+                tca.1
+            ],
+            path: "Sources/Features/SignUp"
+        )
+    ),
+    (
+        .library(name: "WelcomeFeature", targets: ["WelcomeFeature"]),
+        .target(
+            name: "WelcomeFeature",
+            dependencies: [
+                .target(name: "Components"),
+                .target(name: "SignInFeature"),
+                .target(name: "SignUpFeature"),
+                tca.1
+            ],
+            path: "Sources/Features/Welcome"
         )
     ),
     (
@@ -230,16 +255,16 @@ let features: [(Product, Target)] = [
         )
     ),
     (
-        .library(name: "HomeFeature", targets: ["HomeFeature"]),
+        .library(name: "AppFeature", targets: ["AppFeature"]),
         .target(
-            name: "HomeFeature",
+            name: "AppFeature",
             dependencies: [
                 .target(name: "Components"),
-                .target(name: "LoginFeature"),
                 .target(name: "OneClickFeature"),
+                .target(name: "WelcomeFeature"),
                 tca.1
             ],
-            path: "Sources/Features/Home"
+            path: "Sources/Features/App"
         )
     )
 ]

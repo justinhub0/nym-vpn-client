@@ -1,5 +1,11 @@
 import SwiftUI
 
+private enum DrawerViewConstants {
+    static let slideOutOffset: CGFloat = 800
+    static let slideOutDuration: Double = 0.25
+    static let slideInDuration: Double = 0.35
+}
+
 /// A bottom-anchored, floating card drawer that animates its content when `tag` changes.
 ///
 /// Place `DrawerView` inside a full-height container (e.g., a `ZStack`). A `Spacer` pushes
@@ -47,19 +53,13 @@ public struct DrawerView<Tag: Hashable, Content: View>: View {
     }
 
     private func slideOut() {
-        withAnimation(.easeIn(duration: Constants.slideOutDuration)) {
-            offsetY = Constants.slideOutOffset
+        withAnimation(.easeIn(duration: DrawerViewConstants.slideOutDuration)) {
+            offsetY = DrawerViewConstants.slideOutOffset
         } completion: {
             onTransitionCompleted()
-            withAnimation(.spring(duration: Constants.slideInDuration)) {
+            withAnimation(.spring(duration: DrawerViewConstants.slideInDuration)) {
                 offsetY = 0
             }
         }
-    }
-
-    private enum Constants {
-        static let slideOutOffset: CGFloat = 800
-        static let slideOutDuration: Double = 0.25
-        static let slideInDuration: Double = 0.35
     }
 }

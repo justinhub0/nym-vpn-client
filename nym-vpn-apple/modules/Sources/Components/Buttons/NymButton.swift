@@ -70,6 +70,9 @@ public struct NymButton: View {
     private let label: String
     private let style: Style
     private let cornerRadius: CGFloat
+    private let foregroundColorOverride: Color?
+    private let borderColorOverride: Color?
+    private let trailingSystemImage: String?
     private let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -81,12 +84,18 @@ public struct NymButton: View {
         _ label: String,
         style: Style = .primary,
         cornerRadius: CGFloat = 8,
+        foregroundColor: Color? = nil,
+        borderColor: Color? = nil,
+        trailingSystemImage: String? = nil,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.label = label
         self.style = style
         self.cornerRadius = cornerRadius
+        self.foregroundColorOverride = foregroundColor
+        self.borderColorOverride = borderColor
+        self.trailingSystemImage = trailingSystemImage
         self.action = action
         _isDisabled = State(initialValue: isDisabled)
     }
@@ -100,9 +109,7 @@ public struct NymButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Text(verbatim: label)
-                .nymTextStyle(.titleSmall)
-                .foregroundStyle(effectiveForeground)
+            buttonContent
                 .frame(maxWidth: .infinity)
                 .frame(height: Constants.height)
                 .background(effectiveBackground)
@@ -120,12 +127,32 @@ public struct NymButton: View {
     // MARK: Helpers
 
     private enum Constants {
-        static let height: CGFloat = 56
+        static let height: CGFloat = 45
+    }
+
+    @ViewBuilder
+    private var buttonContent: some View {
+        if let trailingSystemImage {
+            HStack(spacing: NymSpacing.s) {
+                Spacer(minLength: 0)
+                Text(verbatim: label)
+                    .nymTextStyle(.titleSmall)
+                    .foregroundStyle(effectiveForeground)
+                Image(systemName: trailingSystemImage)
+                    .font(.system(size: 18))
+                    .foregroundStyle(effectiveForeground)
+                Spacer(minLength: 0)
+            }
+        } else {
+            Text(verbatim: label)
+                .nymTextStyle(.titleSmall)
+                .foregroundStyle(effectiveForeground)
+        }
     }
 
     private var effectiveForeground: Color {
         if !isEnabled && style == .connecting { return .Nym.gray12 }
-        return isEnabled ? style.foregroundColor : .Nym.textDisabled
+        return isEnabled ? (foregroundColorOverride ?? style.foregroundColor) : .Nym.textDisabled
     }
 
     private var effectiveBackground: Color {
@@ -141,7 +168,7 @@ public struct NymButton: View {
 
     private var effectiveBorderColor: Color {
         if !isEnabled && style == .connecting { return .clear }
-        return isEnabled ? style.borderColor : .Nym.textDisabled.opacity(0.3)
+        return isEnabled ? (borderColorOverride ?? style.borderColor) : .Nym.textDisabled.opacity(0.3)
     }
 }
 
