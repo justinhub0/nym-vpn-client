@@ -120,7 +120,7 @@ private extension AppFeatureView {
             }
         }
         .clipped()
-        .background(Color.white.ignoresSafeArea(edges: .top))
+        .background((colorScheme == .light ? Color.white : Color.Nym.background).ignoresSafeArea(edges: .top))
         .animation(.easeInOut(duration: 0.35), value: shouldShowLogo)
     }
 }
