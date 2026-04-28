@@ -6,6 +6,7 @@ import WelcomeFeature
 
 public struct AppFeatureView: View {
     @Bindable var store: StoreOf<AppFeature>
+    @Environment(\.colorScheme) var colorScheme
 
     public init(store: StoreOf<AppFeature>) {
         self.store = store
@@ -13,7 +14,8 @@ public struct AppFeatureView: View {
 
     public var body: some View {
         ZStack {
-            Color.Nym.background.ignoresSafeArea()
+            (colorScheme == .light ? Color(red: 0.835, green: 0.835, blue: 0.835) : Color.Nym.background)
+                .ignoresSafeArea()
             VStack {
                 navigationBar
                 Spacer()
@@ -81,7 +83,7 @@ private extension AppFeatureView {
     var navigationBar: some View {
         HStack(alignment: .center) {
             ImageButton(
-                systemImageName: "moon.circle",
+                systemImageName: colorScheme == .light ? "sun.max" : "moon.circle",
                 imageSize: Constants.NavigationBar.LeadingIcon.size,
                 accessibilityLabel: "home.navigationBar.theme.accessibilityLabel".localizedString
             ) {
@@ -101,6 +103,7 @@ private extension AppFeatureView {
         .frame(height: Constants.NavigationBar.height)
         .padding(.horizontal, NymSpacing.component)
         .padding(.vertical, NymSpacing.s)
+        .background(Color.white)
         .overlay {
             GenericImage(imageName: "logoText")
                 .frame(width: Constants.NavigationBar.Logo.width)
