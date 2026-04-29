@@ -212,7 +212,7 @@ private extension NymSnackbar.Style {
 // MARK: - View modifier (plain SwiftUI)
 
 extension View {
-    /// Overlays a `NymSnackbar` anchored to the bottom of this view.
+    /// Overlays a `NymSnackbar` anchored to the top or bottom of this view.
     ///
     /// ```swift
     /// ContentView()
@@ -223,15 +223,17 @@ extension View {
     ///
     /// - Parameters:
     ///   - item: Binding to the currently displayed item. Set to `nil` to dismiss.
+    ///   - alignment: Whether the snackbar appears at the `.top` or `.bottom` of the view. Defaults to `.top`.
     ///   - autoDismissAfter: Seconds before the snackbar automatically dismisses
     ///     itself. Pass `nil` to disable auto-dismiss. Defaults to `4`.
     ///   - onAction: Called when the user taps the action button.
     public func nymSnackbar(
         item: Binding<NymSnackbar.Item?>,
+        alignment: VerticalEdge = .top,
         autoDismissAfter interval: TimeInterval? = 4,
         onAction: ((NymSnackbar.Item) -> Void)? = nil
     ) -> some View {
-        modifier(NymSnackbarModifier(item: item, autoDismissAfter: interval, onAction: onAction))
+        modifier(NymSnackbarModifier(item: item, alignment: alignment, autoDismissAfter: interval, onAction: onAction))
     }
 }
 
@@ -239,11 +241,14 @@ extension View {
 
 private struct NymSnackbarModifier: ViewModifier {
     @Binding var item: NymSnackbar.Item?
+    let alignment: VerticalEdge
     let autoDismissAfter: TimeInterval?
     let onAction: ((NymSnackbar.Item) -> Void)?
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
+        let overlayAlignment: Alignment = alignment == .top ? .top : .bottom
+        let transitionEdge: Edge = alignment == .top ? .top : .bottom
+        content.overlay(alignment: overlayAlignment) {
             if let currentItem = item {
                 NymSnackbar(
                     item: currentItem,
@@ -254,8 +259,8 @@ private struct NymSnackbarModifier: ViewModifier {
                     onDismiss: { item = nil }
                 )
                 .padding(.horizontal, NymSpacing.l)
-                .padding(.bottom, NymSpacing.l)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .padding(alignment == .top ? .top : .bottom, NymSpacing.l)
+                .transition(.move(edge: transitionEdge).combined(with: .opacity))
                 // Auto-dismiss: restart the timer whenever the item identity changes.
                 .task(id: currentItem.id) {
                     guard let autoDismissAfter else { return }

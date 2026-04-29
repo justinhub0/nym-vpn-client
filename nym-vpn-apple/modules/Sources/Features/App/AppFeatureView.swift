@@ -32,6 +32,8 @@ public struct AppFeatureView: View {
                 SettingsListFeatureView(store: settingsStore)
             }
         }
+        .task { await store.send(.onTask).finish() }
+        .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
     }
 }
 

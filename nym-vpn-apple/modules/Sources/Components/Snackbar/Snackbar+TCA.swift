@@ -122,18 +122,21 @@ extension View {
     /// - Parameters:
     ///   - store: A binding to an optional scoped child store, as returned by
     ///     `$store.scope(state: \.$snackbar, action: \.snackbar)`.
+    ///   - alignment: Whether the snackbar appears at the `.top` or `.bottom` of the view. Defaults to `.top`.
     ///   - autoDismissAfter: Seconds before auto-dismiss. Defaults to `4`.
     ///     Pass `nil` to disable.
     ///   - onAction: Optional side-effect called *before* TCA handles
     ///     `.actionButtonTapped` (e.g. to trigger parent-level navigation).
     public func nymSnackbar(
         store: Binding<Store<NymSnackbarFeature.State, NymSnackbarFeature.Action>?>,
+        alignment: VerticalEdge = .top,
         autoDismissAfter interval: TimeInterval? = 4,
         onAction: (() -> Void)? = nil
     ) -> some View {
         modifier(
             NymSnackbarTCAModifier(
                 store: store,
+                alignment: alignment,
                 autoDismissAfter: interval,
                 onAction: onAction
             )
@@ -145,6 +148,7 @@ extension View {
 
 private struct NymSnackbarTCAModifier: ViewModifier {
     @Binding var store: Store<NymSnackbarFeature.State, NymSnackbarFeature.Action>?
+    let alignment: VerticalEdge
     let autoDismissAfter: TimeInterval?
     let onAction: (() -> Void)?
 
@@ -158,6 +162,7 @@ private struct NymSnackbarTCAModifier: ViewModifier {
                 get: { snackbarItem },
                 set: { if $0 == nil { store = nil } }
             ),
+            alignment: alignment,
             autoDismissAfter: autoDismissAfter,
             onAction: { _ in
                 onAction?()

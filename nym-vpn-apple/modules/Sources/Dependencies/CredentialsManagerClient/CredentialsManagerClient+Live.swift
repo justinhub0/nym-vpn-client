@@ -1,4 +1,5 @@
 import AppSettingsCore
+import ConfigurationManagerClient
 import ConnectionTypes
 import Constants
 import Dependencies
@@ -6,7 +7,6 @@ import Foundation
 import Logging
 import Sharing
 #if os(iOS)
-import ConfigurationManagerClient
 import NymVPNLib
 #elseif os(macOS)
 import ErrorReason
@@ -333,7 +333,7 @@ private extension CredentialsStateManager {
         #if os(iOS)
         do {
             guard let dataDir = try? dataFolderURL().path() else { return }
-            let env = (try? configurationManager.networkEnv()) ?? .newWithMainnetFallback()
+            guard let env = try? configurationManager.networkEnv() ?? .newWithMainnetFallback() else { return }
             guard let summary = try await NymVpnAccountStorage(
                 dataDir: dataDir,
                 environment: env
