@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public struct GatewayBridgeInformation: Codable, Hashable {
+public struct GatewayBridgeInformation: Codable, Hashable, Sendable {
     public var version: String
     public var transports: [GatewayBridgeParameters]
 

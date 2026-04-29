@@ -35,7 +35,8 @@ public struct ConnectionManagerClient: Sendable {
     public var disconnectBeforeLogout: @Sendable () async -> Void = {}
     public var disconnectAndWaitForDisconnected: @Sendable () async -> Void = {}
     public var resetVpnProfile: @Sendable () -> Void = {}
-    public var updateConnectionConfig: @Sendable (_ config: ConnectionConfig, _ forceReconnect: Bool) -> Void = { _, _ in }
+    public var updateConnectionConfig: @Sendable (_ config: ConnectionConfig, _ forceReconnect: Bool)
+        -> Void = { _, _ in }
 
     // State accessors
     public var tunnelStatus: @Sendable () -> TunnelStatus = { .unknown }
@@ -58,5 +59,3 @@ extension DependencyValues {
         set { self[ConnectionManagerClient.self] = newValue }
     }
 }
-
-

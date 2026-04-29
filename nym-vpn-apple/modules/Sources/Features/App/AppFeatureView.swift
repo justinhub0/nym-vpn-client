@@ -7,7 +7,8 @@ import WelcomeFeature
 
 public struct AppFeatureView: View {
     @Bindable var store: StoreOf<AppFeature>
-    @Environment(\.colorScheme) var colorScheme
+    @Environment(\.colorScheme)
+    var colorScheme
 
     public init(store: StoreOf<AppFeature>) {
         self.store = store
@@ -57,13 +58,14 @@ private extension AppFeatureView {
 
     var drawerTag: DrawerTag {
         switch store.pendingDrawerContent ?? store.drawerContent {
-        case .welcome: .welcome
-        case .oneClick: .oneClick
+        case .welcome:
+            .welcome
+        case .oneClick:
+            .oneClick
         }
     }
 
-    @ViewBuilder
-    var drawerContent: some View {
+    @ViewBuilder var drawerContent: some View {
         switch store.scope(state: \.drawerContent, action: \.drawerContent).case {
         case .welcome(let welcomeStore):
             WelcomeFeatureView(store: welcomeStore)
@@ -104,7 +106,7 @@ private extension AppFeatureView {
             ) {
                 store.send(.leadingButtonTapped)
             }
-            .padding(.leading, NymSpacing.s)
+            .padding(.leading, NymSpacing.sm)
             Spacer()
             ImageButton(
                 systemImageName: "gear",
@@ -113,14 +115,14 @@ private extension AppFeatureView {
             ) {
                 store.send(.trailingButtonTapped)
             }
-            .padding(.leading, NymSpacing.s)
+            .padding(.leading, NymSpacing.sm)
         }
         .frame(height: shouldShowLogo
             ? Constants.NavigationBar.heightWithLogo
             : Constants.NavigationBar.heightWithoutLogo
         )
         .padding(.horizontal, NymSpacing.component)
-        .padding(.vertical, NymSpacing.s)
+        .padding(.vertical, NymSpacing.sm)
         .overlay {
             if shouldShowLogo {
                 GenericImage(imageName: "logoText")

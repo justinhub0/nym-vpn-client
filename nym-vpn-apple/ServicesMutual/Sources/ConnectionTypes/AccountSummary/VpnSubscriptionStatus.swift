@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public enum VpnSubscriptionStatus: Equatable, Hashable, Codable {
+public enum VpnSubscriptionStatus: Equatable, Hashable, Codable, Sendable {
     case pending
     case active
 

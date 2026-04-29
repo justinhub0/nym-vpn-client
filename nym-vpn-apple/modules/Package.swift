@@ -60,11 +60,6 @@ let connectionTypes: (Package.Dependency, Target.Dependency) = (
     .product(name: "ConnectionTypes", package: "ServicesMutual")
 )
 
-//let connectionTypesAll: (Package.Dependency, Target.Dependency) = (
-//    .package(path: "../ServicesMutual"),
-//    .product(name: "ConnectionTypes", package: "ServicesMutual")
-//)
-
 let errorReason: (Package.Dependency, Target.Dependency) = (
     .package(path: "../ServicesMutual"),
     .product(name: "ErrorReason", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
@@ -72,17 +67,7 @@ let errorReason: (Package.Dependency, Target.Dependency) = (
 
 let tunnelStatus: (Package.Dependency, Target.Dependency) = (
     .package(path: "../ServicesMutual"),
-    .product(name: "TunnelStatus", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
-)
-
-let tunnelStatusAll: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../ServicesMutual"),
     .product(name: "TunnelStatus", package: "ServicesMutual")
-)
-
-let messageModelsMacOS: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../ServicesMutual"),
-    .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
 )
 
 let sentryCocoa: (Package.Dependency, Target.Dependency) = (
@@ -246,7 +231,7 @@ let dependencies: [(Product, Target)] = [
             dependencies: [
                 tca.1,
                 connectionTypes.1,
-                tunnelStatusAll.1,
+                tunnelStatus.1,
                 .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
                 swiftLog.1
             ],
@@ -263,7 +248,7 @@ let dependencies: [(Product, Target)] = [
                 connectionTypes.1,
                 errorReason.1,
                 tunnelStatus.1,
-                messageModelsMacOS.1,
+                messageModels.1,
                 swiftLog.1
             ],
             path: "Sources/Dependencies/GRPCManagerClient"

@@ -1,4 +1,4 @@
-public struct NymCountry: Codable, Hashable {
+public struct NymCountry: Codable, Hashable, Sendable {
     public let name: String
     public let code: String
     public var regions: [Region]
@@ -9,7 +9,7 @@ public struct NymCountry: Codable, Hashable {
         self.regions = regions
     }
 
-    public struct Region: Codable, Hashable {
+    public struct Region: Codable, Hashable, Sendable {
         public let name: String
         public var cities: [String]
 

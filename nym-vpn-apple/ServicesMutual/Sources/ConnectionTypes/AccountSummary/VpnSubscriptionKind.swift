@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public enum VpnSubscriptionKind: Equatable, Hashable, Codable {
+public enum VpnSubscriptionKind: Equatable, Hashable, Codable, Sendable {
     case oneMonth
     case oneYear
     case twoYears

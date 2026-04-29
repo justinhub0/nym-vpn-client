@@ -27,7 +27,8 @@ public struct CredentialsManagerClient: Sendable {
     public var waitUntilActive: @Sendable () async -> Void = {}
     public var privyLogin: @Sendable (_ kind: NymDeeplinkKind) async throws -> String? = { _ in nil }
     public var storeDeeplink: @Sendable (_ callbackURLString: String) async throws -> Void
-    public var autologin: @Sendable (_ kind: NymDeeplinkKind) async throws -> (url: String, pinCode: String)? = { _ in nil }
+    public var autologin: @Sendable (_ kind: NymDeeplinkKind) async throws
+        -> (url: String, pinCode: String)? = { _ in nil }
     public var handleSubscriptionPayment: @Sendable () async throws -> Void = {}
 
     // MARK: - State accessors

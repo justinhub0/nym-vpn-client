@@ -232,7 +232,7 @@ private extension SettingsListFeatureView {
             Button {
                 store.send(.quitNymVPNTapped)
             } label: {
-                HStack(spacing: NymSpacing.s) {
+                HStack(spacing: NymSpacing.sm) {
                     GenericImage(systemImageName: "xmark")
                         .foregroundStyle(Color.Nym.error)
                         .frame(width: 20, height: 20)
@@ -276,7 +276,7 @@ private extension SettingsListFeatureView {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: NymSpacing.s) {
+            HStack(spacing: NymSpacing.sm) {
                 if let systemImage {
                     GenericImage(systemImageName: systemImage)
                         .foregroundStyle(Color.Nym.textSecondary)

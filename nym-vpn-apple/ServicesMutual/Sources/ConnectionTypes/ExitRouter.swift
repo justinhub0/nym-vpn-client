@@ -1,7 +1,7 @@
 import Foundation
 import Theme
 
-public enum ExitRouter: Codable, Equatable {
+public enum ExitRouter: Codable, Equatable, Sendable {
     case address(String)
     case country(String)
     case gateway(String)

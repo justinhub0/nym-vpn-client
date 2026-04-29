@@ -10,7 +10,7 @@ import TunnelStatus
 
 // MARK: - Constants
 
-private let RPC_RECONNECT_DELAY = Duration.seconds(5)
+private let rpcReconnectDelay = Duration.seconds(5)
 
 // MARK: - RPCTunnelObserver
 
@@ -35,6 +35,12 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
 
 @MainActor private final class RpcClientManager {
     static let shared = RpcClientManager()
+
+    nonisolated init() {
+        Task { @MainActor [self] in
+            setup()
+        }
+    }
 
     private let logger = Logger(label: "GRPC Manager")
     private var rpcClient: RpcClient?
@@ -70,10 +76,6 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
     }
 
     private var continuations: [UUID: AsyncStream<GRPCManagerClient.Event>.Continuation] = [:]
-
-    private init() {
-        setup()
-    }
 
     // MARK: - Observation
 
@@ -126,7 +128,7 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
         } catch {
             let errorDescription = (error as? RpcError)?.displayChain() ?? error.localizedDescription
             logger.error("Failed to connect RpcClient: \(errorDescription)")
-            try? await Task.sleep(for: RPC_RECONNECT_DELAY)
+            try? await Task.sleep(for: rpcReconnectDelay)
             setup()
         }
     }
@@ -147,7 +149,7 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
         listenToEventsObserver = nil
         stopInitialStatusPinger()
         rpcClient = nil
-        try? await Task.sleep(for: RPC_RECONNECT_DELAY)
+        try? await Task.sleep(for: rpcReconnectDelay)
         setup()
     }
 
@@ -196,30 +198,54 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
 
     private func resolveError(with tunnelStateError: ErrorStateReason) -> (any Error)? {
         switch tunnelStateError {
-        case .setFirewallPolicy: ErrorReason.setFirewallPolicy
-        case .setRouting: ErrorReason.setRouting
-        case .sameEntryAndExitGateway: ErrorReason.sameEntryAndExitGateway
-        case .invalidEntryGatewayCountry: ErrorReason.invalidEntryGatewayCountry
-        case .invalidExitGatewayCountry: ErrorReason.invalidExitGatewayCountry
-        case .maxDevicesReached: ErrorReason.maxDevicesReached
-        case .bandwidthExceeded: ErrorReason.bandwidthExceeded
-        case .setDns: ErrorReason.setDns
-        case let .internal(code): ErrorReason.internalError(code)
-        case .deviceTimeOutOfSync: ErrorReason.deviceTimeOutOfSync
-        case .ipv6Unavailable: ErrorReason.ipv6Unavailable
-        case .inactiveSubscription: ErrorReason.inactiveSubscription
-        case .tunDevice: ErrorReason.tunDevice
-        case .tunnelProvider: ErrorReason.tunnelProvider
-        case .inactiveAccount: ErrorReason.inactiveAccount
-        case .deviceLoggedOut: ErrorReason.deviceLoggedOut
-        case .credentialWastedOnEntryGateway: ErrorReason.credentialWastedOnEntryGateway
-        case .credentialWastedOnExitGateway: ErrorReason.credentialWastedOnExitGateway
-        case .performantEntryGatewayUnavailable: ErrorReason.performantEntryGatewayUnavailable
-        case .performantExitGatewayUnavailable: ErrorReason.performantExitGatewayUnavailable
-        case .invalidEntryGatewayIdentity: ErrorReason.invalidEntryGatewayCountry
-        case .invalidExitGatewayIdentity: ErrorReason.invalidExitGatewayIdentity
-        case .needFullDiskPermissions: ErrorReason.needFullDiskPermissions
-        case .splitTunnel: ErrorReason.splitTunnel
+        case .setFirewallPolicy:
+            ErrorReason.setFirewallPolicy
+        case .setRouting:
+            ErrorReason.setRouting
+        case .sameEntryAndExitGateway:
+            ErrorReason.sameEntryAndExitGateway
+        case .invalidEntryGatewayCountry:
+            ErrorReason.invalidEntryGatewayCountry
+        case .invalidExitGatewayCountry:
+            ErrorReason.invalidExitGatewayCountry
+        case .maxDevicesReached:
+            ErrorReason.maxDevicesReached
+        case .bandwidthExceeded:
+            ErrorReason.bandwidthExceeded
+        case .setDns:
+            ErrorReason.setDns
+        case let .internal(code):
+            ErrorReason.internalError(code)
+        case .deviceTimeOutOfSync:
+            ErrorReason.deviceTimeOutOfSync
+        case .ipv6Unavailable:
+            ErrorReason.ipv6Unavailable
+        case .inactiveSubscription:
+            ErrorReason.inactiveSubscription
+        case .tunDevice:
+            ErrorReason.tunDevice
+        case .tunnelProvider:
+            ErrorReason.tunnelProvider
+        case .inactiveAccount:
+            ErrorReason.inactiveAccount
+        case .deviceLoggedOut:
+            ErrorReason.deviceLoggedOut
+        case .credentialWastedOnEntryGateway:
+            ErrorReason.credentialWastedOnEntryGateway
+        case .credentialWastedOnExitGateway:
+            ErrorReason.credentialWastedOnExitGateway
+        case .performantEntryGatewayUnavailable:
+            ErrorReason.performantEntryGatewayUnavailable
+        case .performantExitGatewayUnavailable:
+            ErrorReason.performantExitGatewayUnavailable
+        case .invalidEntryGatewayIdentity:
+            ErrorReason.invalidEntryGatewayCountry
+        case .invalidExitGatewayIdentity:
+            ErrorReason.invalidExitGatewayIdentity
+        case .needFullDiskPermissions:
+            ErrorReason.needFullDiskPermissions
+        case .splitTunnel:
+            ErrorReason.splitTunnel
         }
     }
 
@@ -503,9 +529,12 @@ private extension RpcClientManager {
 private extension RpcClientManager {
     func gateways(for type: NodeType) async throws -> [GatewayNode] {
         let gatewayType: GatewayType = switch type {
-        case .entry: .mixnetEntry
-        case .exit: .mixnetExit
-        case .vpn: .wg
+        case .entry:
+            GatewayType.mixnetEntry
+        case .exit:
+            GatewayType.mixnetExit
+        case .vpn:
+            GatewayType.wg
         }
         return try await Task.detached { [weak self] in
             guard let result = try await self?.rpcClient?.listGateways(gwType: gatewayType)
@@ -621,12 +650,18 @@ private extension RpcClientManager {
 private extension TunnelConnectingState {
     init(with state: EstablishConnectionState) {
         switch state {
-        case .resolvingApiAddresses: self = .resolvingApiAddresses
-        case .awaitingAccountReadiness: self = .awaitingAccountReadiness
-        case .refreshingGateways: self = .refreshingGateways
-        case .selectingGateways: self = .selectingGateways
-        case .registeringWithGateways: self = .registeringWithGateways
-        case .connectingTunnel: self = .connectingTunnel
+        case .resolvingApiAddresses:
+            self = .resolvingApiAddresses
+        case .awaitingAccountReadiness:
+            self = .awaitingAccountReadiness
+        case .refreshingGateways:
+            self = .refreshingGateways
+        case .selectingGateways:
+            self = .selectingGateways
+        case .registeringWithGateways:
+            self = .registeringWithGateways
+        case .connectingTunnel:
+            self = .connectingTunnel
         }
     }
 }
@@ -678,7 +713,11 @@ extension GRPCManagerClient: DependencyKey {
             // Socks5
             socks5Status: { try await RpcClientManager.shared.socks5Status() },
             disableSocks5: { try await RpcClientManager.shared.disableSocks5() },
-            enableSocks5: { try await RpcClientManager.shared.enableSocks5(socks5Settings: $0, httpRpcSettings: $1, exitPoint: $2) },
+            enableSocks5: {
+                try await RpcClientManager.shared.enableSocks5(
+                    socks5Settings: $0, httpRpcSettings: $1, exitPoint: $2
+                )
+            },
             // System Messages
             fetchSystemMessages: { try await RpcClientManager.shared.fetchSystemMessages() },
             fetchCompatibleVersions: { try await RpcClientManager.shared.fetchCompatibleVersions() },

@@ -28,7 +28,7 @@ public struct NymDivider: View {
 
 #if DEBUG
 #Preview {
-    VStack(spacing: NymSpacing.m) {
+    VStack(spacing: NymSpacing.md) {
         NymDivider()
         NymDivider(color: .Nym.white6)
         NymDivider(color: .Nym.primary)

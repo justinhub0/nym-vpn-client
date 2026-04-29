@@ -1,4 +1,4 @@
-public struct GatewayNodeLocation: Codable, Hashable {
+public struct GatewayNodeLocation: Codable, Hashable, Sendable {
     public let twoLetterIsoCountryCode: String
     public let latitude: Double
     public let longitude: Double

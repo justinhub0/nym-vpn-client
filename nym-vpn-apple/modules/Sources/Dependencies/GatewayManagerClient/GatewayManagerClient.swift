@@ -22,9 +22,12 @@ public struct GatewayManagerClient: Sendable {
     // MARK: Synchronous reads — gateway queries
 
     public var moniker: @Sendable (_ gatewayId: String?) -> String? = { _ in nil }
-    public var gatewayByIdAndType: @MainActor @Sendable (_ id: String?, _ type: NodeType) -> GatewayNode? = { _, _ in nil }
-    public var countryByCodeAndType: @MainActor @Sendable (_ code: String, _ type: NodeType) -> NymCountry? = { _, _ in nil }
-    public var countryByIdAndType: @MainActor @Sendable (_ id: String?, _ type: NodeType) -> NymCountry? = { _, _ in nil }
+    public var gatewayByIdAndType: @MainActor @Sendable (_ id: String?, _ type: NodeType)
+        -> GatewayNode? = { _, _ in nil }
+    public var countryByCodeAndType: @MainActor @Sendable (_ code: String, _ type: NodeType)
+        -> NymCountry? = { _, _ in nil }
+    public var countryByIdAndType: @MainActor @Sendable (_ id: String?, _ type: NodeType)
+        -> NymCountry? = { _, _ in nil }
 
     // MARK: Synchronous reads — EntryGateway helpers
 

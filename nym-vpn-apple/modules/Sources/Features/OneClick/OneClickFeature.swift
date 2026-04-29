@@ -117,7 +117,8 @@ public struct OneClickFeature {
 
     // MARK: - Dependencies
 
-    @Dependency(\.continuousClock) var clock
+    @Dependency(\.continuousClock)
+    var clock
 
     public init() {}
 
@@ -205,4 +206,3 @@ public struct OneClickFeature {
         }
     }
 }
-

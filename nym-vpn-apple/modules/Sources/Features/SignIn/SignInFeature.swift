@@ -17,7 +17,8 @@ public struct SignInFeature {
         case loginWith24WordsButtonTapped
     }
 
-    @Dependency(\.dismiss) var dismiss
+    @Dependency(\.dismiss)
+    var dismiss
 
     public init() {}
 
@@ -38,4 +39,3 @@ public struct SignInFeature {
         .ifLet(\.$destination, action: \.destination)
     }
 }
-

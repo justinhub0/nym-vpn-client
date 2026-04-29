@@ -4,7 +4,8 @@ import SwiftUI
 
 public struct PassphraseSignInFeatureView: View {
     @Bindable var store: StoreOf<PassphraseSignInFeature>
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme)
+    private var colorScheme
 
     public init(store: StoreOf<PassphraseSignInFeature>) {
         self.store = store
@@ -66,7 +67,7 @@ private extension PassphraseSignInFeatureView {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $store.passphraseText)
                 .frame(height: 127)
-                .padding(NymSpacing.s)
+                .padding(NymSpacing.sm)
                 .scrollContentBackground(.hidden)
                 .background(Color.Nym.backgroundCard)
                 .foregroundStyle(Color.Nym.textPrimary)
@@ -79,8 +80,8 @@ private extension PassphraseSignInFeatureView {
                 Text("passphraseSignIn.textArea.placeholder".localizedString)
                     .nymTextStyle(.bodyDefault)
                     .foregroundStyle(Color.Nym.textSecondary)
-                    .padding(.top, NymSpacing.s + 8)
-                    .padding(.leading, NymSpacing.s + 4)
+                    .padding(.top, NymSpacing.sm + 8)
+                    .padding(.leading, NymSpacing.sm + 4)
                     .allowsHitTesting(false)
             }
         }

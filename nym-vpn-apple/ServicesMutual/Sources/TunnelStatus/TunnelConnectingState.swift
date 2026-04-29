@@ -1,4 +1,4 @@
-public enum TunnelConnectingState: Int, Codable {
+public enum TunnelConnectingState: Int, Codable, Sendable {
     case resolvingApiAddresses
     case awaitingAccountReadiness
     case refreshingGateways

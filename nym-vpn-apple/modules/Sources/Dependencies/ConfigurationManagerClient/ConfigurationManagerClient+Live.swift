@@ -36,23 +36,30 @@ extension ConfigurationManagerClient: DependencyKey {
 
 // MARK: - ConfigurationStateManager
 
-@MainActor
-private final class ConfigurationStateManager {
+@MainActor private final class ConfigurationStateManager {
     static let shared = ConfigurationStateManager()
+
+    nonisolated init() {}
 
     // MARK: Dependencies
 
     #if os(macOS)
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
     #endif
 
     // MARK: Shared state
 
-    @Shared(.currentEnv) private var currentEnvString
-    @Shared(.isCredentialImported) private var isCredentialImported
-    @Shared(.isErrorReportingOn) private var isErrorReportingOn
-    @Shared(.isStatisticsEnabled) private var isStatisticsEnabled
-    @Shared(.isDebugLogsOn) private var isDebugLogsOn
+    @Shared(.currentEnv)
+    private var currentEnvString
+    @Shared(.isCredentialImported)
+    private var isCredentialImported
+    @Shared(.isErrorReportingOn)
+    private var isErrorReportingOn
+    @Shared(.isStatisticsEnabled)
+    private var isStatisticsEnabled
+    @Shared(.isDebugLogsOn)
+    private var isDebugLogsOn
 
     // MARK: Local state
 
@@ -96,10 +103,6 @@ private final class ConfigurationStateManager {
 
     var debugLevel: DebugLevel { isDebugLogsOn ? .debug : .info }
 
-    // MARK: Init
-
-    private init() {}
-
     // MARK: Setup
 
     func setup() async throws {
@@ -139,7 +142,7 @@ private final class ConfigurationStateManager {
                 dataDir: dataFolderURL().path(),
                 environment: networkEnv ?? (try .newWithMainnetFallback())
             ).getAccountIdentity()
-            guard let links = try await networkEnv?.accountLinks(locale: locale, accountId: accountId) else {
+            guard let links = try networkEnv?.accountLinks(locale: locale, accountId: accountId) else {
                 return
             }
             accountLinks = AccountLinks(account: links.account, signIn: links.signIn, signUp: links.signUp)
@@ -197,7 +200,7 @@ private extension ConfigurationStateManager {
 
     func updateCompatibilityVersions() async {
         #if os(iOS)
-        let versions = await networkEnv?.networkCompatibility()
+        let versions = networkEnv?.networkCompatibility()
         lastCompatibleAppVersion = versions?.ios
         lastCompatibleCoreVersion = versions?.core
         #elseif os(macOS)

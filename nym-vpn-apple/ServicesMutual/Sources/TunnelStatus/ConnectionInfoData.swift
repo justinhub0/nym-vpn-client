@@ -1,4 +1,4 @@
-public struct ConnectionInfoData: Codable, Equatable {
+public struct ConnectionInfoData: Codable, Equatable, Sendable {
     public let entryGatewayId: String?
     public let exitGatewayId: String?
 

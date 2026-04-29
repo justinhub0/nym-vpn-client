@@ -2,7 +2,7 @@
 import NymVPNRpc
 #endif
 
-public struct SplitTunnelConfig: Codable, Equatable {
+public struct SplitTunnelConfig: Codable, Equatable, Sendable {
     public var isEnabled: Bool
     public var appPaths: [String]
 

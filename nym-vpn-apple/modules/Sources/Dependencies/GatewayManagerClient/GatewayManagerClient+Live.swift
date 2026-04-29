@@ -49,17 +49,20 @@ extension GatewayManagerClient: DependencyKey {
 
 // MARK: - GatewayStateManager
 
-@MainActor
-private final class GatewayStateManager {
+@MainActor private final class GatewayStateManager {
     static let shared = GatewayStateManager()
-    private init() {}
 
-    @Dependency(\.configurationManager) private var configurationManager
+    nonisolated init() {}
+
+    @Dependency(\.configurationManager)
+    private var configurationManager
     #if os(macOS)
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
     #endif
 
-    @Shared(.gatewayStore) private var gatewayStoreRaw: String?
+    @Shared(.gatewayStore)
+    private var gatewayStoreRaw: String?
 
     private let logger = Logger(label: "GatewayStateManager")
     private let countriesSupportingRegions = ["US"]
@@ -319,9 +322,9 @@ private extension GatewayStateManager {
 
     #if os(macOS)
     func fetchGatewaysmacOS() async throws -> (entry: [GatewayNode], exit: [GatewayNode], vpn: [GatewayNode]) {
-        let entry = try await grpcManager.gateways(for: .entry)
-        let exit = try await grpcManager.gateways(for: .exit)
-        let vpn = try await grpcManager.gateways(for: .vpn)
+        let entry = try await grpcManager.gateways(.entry)
+        let exit = try await grpcManager.gateways(.exit)
+        let vpn = try await grpcManager.gateways(.vpn)
         return (entry, exit, vpn)
     }
     #endif
@@ -394,7 +397,7 @@ private extension GatewayStateManager {
             guard let self else { return }
             for await event in grpcManager.observe() {
                 if case .isServingChanged(let serving) = event, serving {
-                    await MainActor.run { self?.updateGateways() }
+                    await MainActor.run { self.updateGateways() }
                 }
             }
         }
@@ -517,10 +520,14 @@ private extension GatewayStateManager {
 
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date1 = formatter.date(from: decodedString) { return date1 }
+            if let date1 = formatter.date(from: decodedString) {
+                return date1
+            }
 
             let formatter2 = ISO8601DateFormatter()
-            if let date2 = formatter2.date(from: decodedString) { return date2 }
+            if let date2 = formatter2.date(from: decodedString) {
+                return date2
+            }
 
             throw DecodingError.dataCorruptedError(
                 in: container,
@@ -655,8 +662,8 @@ private actor GatewayWorkerActor {
             }
         case let .loading(task):
             cache = try await task.value
-        case let .ready(c):
-            cache = c
+        case let .ready(cachedStore):
+            cache = cachedStore
         }
 
         let entryNodes = try await cache.getGateways(gwType: .mixnetEntry)
@@ -769,17 +776,23 @@ private typealias PrebundledNodeList = [PrebundledNodeElement]
 
 private func mapScore(from load: PrebundledLoad?) -> GatewayNodeScore {
     switch load {
-    case .high: .high
-    case .medium: .medium
-    case .low: .low
-    case .offline, .none: .offline
+    case .high:
+        .high
+    case .medium:
+        .medium
+    case .low:
+        .low
+    case .offline, .none:
+        .offline
     }
 }
 
 private func mapASNType(from kind: PrebundledKind) -> GatewayNodeASNType {
     switch kind {
-    case .residential: .residential
-    case .other: .other
+    case .residential:
+        .residential
+    case .other:
+        .other
     }
 }
 

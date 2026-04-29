@@ -37,7 +37,7 @@ public struct NymToggle: View {
 
     public var body: some View {
         Toggle(isOn: $isOn) {
-            HStack(spacing: NymSpacing.s) {
+            HStack(spacing: NymSpacing.sm) {
                 if let systemImage {
                     GenericImage(systemImageName: systemImage)
                         .foregroundStyle(Color.Nym.textSecondary)

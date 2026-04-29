@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public struct GatewayQuicClientOptions: Codable, Hashable {
+public struct GatewayQuicClientOptions: Codable, Hashable, Sendable {
     public var addresses: [String]
     public var host: String?
     public var idPubkey: String

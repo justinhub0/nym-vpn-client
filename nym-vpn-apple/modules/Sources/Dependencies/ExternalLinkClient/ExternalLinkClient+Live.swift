@@ -29,7 +29,9 @@ extension ExternalLinkClient: DependencyKey {
         return ExternalLinkClient(
             openExternal: { url in
                 Task { NSWorkspace.shared.open(url) }
-            }
+            },
+            openInBrowser: { _ in },
+            observeInAppSafariURL: { .never }
         )
         #endif
     }
@@ -38,8 +40,7 @@ extension ExternalLinkClient: DependencyKey {
 // MARK: - ExternalLinkStateManager (iOS)
 
 #if os(iOS)
-@MainActor
-private final class ExternalLinkStateManager {
+@MainActor private final class ExternalLinkStateManager {
     static let shared = ExternalLinkStateManager()
     private init() {}
 

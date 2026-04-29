@@ -13,7 +13,8 @@ public struct SignUpFeature {
         case signUpWithSocialsButtonTapped
     }
 
-    @Dependency(\.dismiss) var dismiss
+    @Dependency(\.dismiss)
+    var dismiss
 
     public init() {}
 

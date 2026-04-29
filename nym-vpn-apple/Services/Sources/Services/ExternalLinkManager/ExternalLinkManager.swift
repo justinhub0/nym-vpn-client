@@ -1,8 +1,6 @@
-#if os(iOS)
-import UIKit
-#endif
 import Constants
 import Dependencies
+import Foundation
 import ExternalLinkClient
 
 @MainActor public final class ExternalLinkManager: ObservableObject {

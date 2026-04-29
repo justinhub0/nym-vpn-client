@@ -1,4 +1,4 @@
-public struct GatewayNodeASN: Codable, Hashable {
+public struct GatewayNodeASN: Codable, Hashable, Sendable {
     public let asn: String
     public let asnName: String
     public let type: GatewayNodeASNType

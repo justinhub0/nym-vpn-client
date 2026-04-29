@@ -21,17 +21,20 @@ extension FeatureFlagsClient: DependencyKey {
 
 // MARK: - FeatureFlagsStateManager
 
-@MainActor
-private final class FeatureFlagsStateManager {
+@MainActor private final class FeatureFlagsStateManager {
     static let shared = FeatureFlagsStateManager()
-    private init() {}
 
-    @Dependency(\.configurationManager) private var configurationManager
+    nonisolated init() {}
+
+    @Dependency(\.configurationManager)
+    private var configurationManager
     #if os(macOS)
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
     #endif
 
-    @Shared(.isMixnetTuningEnabled) private var isMixnetTuningEnabled
+    @Shared(.isMixnetTuningEnabled)
+    private var isMixnetTuningEnabled
 
     private var subscribers: [UUID: AsyncStream<FeatureFlagsClient.Event>.Continuation] = [:]
     private var periodicTask: Task<Void, Never>?

@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public enum GatewayBridgeParameters: Codable, Hashable {
+public enum GatewayBridgeParameters: Codable, Hashable, Sendable {
     case quicPlain(GatewayQuicClientOptions)
 }
 

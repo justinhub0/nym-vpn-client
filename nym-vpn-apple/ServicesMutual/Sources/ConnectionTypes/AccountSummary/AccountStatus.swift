@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public enum AccountStatus: Equatable, Hashable, Codable {
+public enum AccountStatus: Equatable, Hashable, Codable, Sendable {
     case active
     case inactive
     case deleteMe

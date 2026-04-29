@@ -41,7 +41,7 @@ public enum NymComponents {
 
     private static let requiredFonts = [
         "LabGrotesque-Regular",
-        "LabGrotesque-Bold",
+        "LabGrotesque-Bold"
     ]
 
     private static func validateFonts() {

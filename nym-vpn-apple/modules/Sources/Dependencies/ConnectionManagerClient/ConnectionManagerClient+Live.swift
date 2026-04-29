@@ -11,11 +11,14 @@ import TunnelStatus
 @MainActor private final class ConnectionStateManager {
     static let shared = ConnectionStateManager()
 
+    nonisolated init() {}
+
     private let logger = Logger(label: "ConnectionManager macOS")
     private var continuations: [UUID: AsyncStream<ConnectionManagerClient.Event>.Continuation] = [:]
     private var setupTask: Task<Void, Never>?
 
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
 
     private(set) var tunnelStatus: TunnelStatus = .unknown {
         didSet { broadcast(.tunnelStatusChanged(tunnelStatus)) }
@@ -40,8 +43,6 @@ import TunnelStatus
     }
 
     private var lastAppliedConfig: ConnectionConfig?
-
-    private init() {}
 
     // MARK: - Observation
 
@@ -73,13 +74,12 @@ import TunnelStatus
             guard let self else { return }
             for await event in grpcManager.observe() {
                 guard !Task.isCancelled else { break }
-                await handle(event: event)
+                handle(event: event)
             }
         }
     }
 
-    @MainActor
-    private func handle(event: GRPCManagerClient.Event) {
+    @MainActor private func handle(event: GRPCManagerClient.Event) {
         switch event {
         case .tunnelStatusChanged(let status):
             tunnelStatus = status
@@ -143,15 +143,21 @@ extension ConnectionManagerClient: DependencyKey {
             setup: { await ConnectionStateManager.shared.setup() },
             connectDisconnect: { try await ConnectionStateManager.shared.connectDisconnect() },
             disconnectBeforeLogout: { await ConnectionStateManager.shared.disconnectAndWaitForDisconnected() },
-            disconnectAndWaitForDisconnected: { await ConnectionStateManager.shared.disconnectAndWaitForDisconnected() },
+            disconnectAndWaitForDisconnected: {
+                await ConnectionStateManager.shared.disconnectAndWaitForDisconnected()
+            },
             resetVpnProfile: {},
             updateConnectionConfig: { config, forceReconnect in
-                MainActor.assumeIsolated { ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect) }
+                MainActor.assumeIsolated {
+                    ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect)
+                }
             },
             tunnelStatus: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelStatus } },
             isTunnelManagerLoaded: { .success(()) },
             connectedDate: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectedDate } },
-            connectionRetryAttempt: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionRetryAttempt } },
+            connectionRetryAttempt: {
+                MainActor.assumeIsolated { ConnectionStateManager.shared.connectionRetryAttempt }
+            },
             afterDisconnectAction: { MainActor.assumeIsolated { ConnectionStateManager.shared.afterDisconnectAction } },
             lastError: { MainActor.assumeIsolated { ConnectionStateManager.shared.lastError } },
             tunnelConnectingState: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelConnectingState } },
@@ -160,4 +166,3 @@ extension ConnectionManagerClient: DependencyKey {
     }
 }
 #endif
-

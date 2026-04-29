@@ -26,7 +26,8 @@ public struct ImageButton: View {
     private let accessibilityHint: String?
     private let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme)
+    private var colorScheme
     @State private var isHovered = false
 
     // MARK: Init
@@ -101,8 +102,7 @@ public struct ImageButton: View {
         return -((AccessibilityConstants.MinTapTarget.size - layoutSize) / 2)
     }
 
-    @ViewBuilder
-    private var image: some View {
+    @ViewBuilder private var image: some View {
         if let imageName {
             GenericImage(imageName: imageName)
         } else if let systemImageName {
@@ -110,8 +110,7 @@ public struct ImageButton: View {
         }
     }
 
-    @ViewBuilder
-    private var hoverCircle: some View {
+    @ViewBuilder private var hoverCircle: some View {
         if isHovered {
             Circle()
                 .fill(hoverColor)
@@ -134,7 +133,7 @@ public struct ImageButton: View {
 
 #if DEBUG
 #Preview {
-    VStack(spacing: NymSpacing.l) {
+    VStack(spacing: NymSpacing.lg) {
         ImageButton(
             systemImageName: "moon.circle",
             imageSize: 29,

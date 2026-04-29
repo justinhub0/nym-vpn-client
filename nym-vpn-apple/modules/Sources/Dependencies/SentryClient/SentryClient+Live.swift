@@ -22,11 +22,11 @@ extension SentryClient: DependencyKey {
 // MARK: - SentryStateManager (iOS)
 
 #if os(iOS)
-@MainActor
-private final class SentryStateManager {
+@MainActor private final class SentryStateManager {
     static let shared = SentryStateManager()
 
-    @Shared(.isErrorReportingOn) private var isErrorReportingOn
+    @Shared(.isErrorReportingOn)
+    private var isErrorReportingOn
 
     private var observationTask: Task<Void, Never>?
 

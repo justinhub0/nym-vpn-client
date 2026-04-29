@@ -1,6 +1,6 @@
 import NetworkExtension
 
-public enum TunnelStatus: Int, Equatable, Codable {
+public enum TunnelStatus: Int, Equatable, Codable, Sendable {
     case connected
     case connecting
     case disconnected

@@ -45,24 +45,31 @@ extension CredentialsManagerClient: DependencyKey {
 
 // MARK: - CredentialsStateManager
 
-@MainActor
-private final class CredentialsStateManager {
+@MainActor private final class CredentialsStateManager {
     static let shared = CredentialsStateManager()
+
+    nonisolated init() {}
 
     // MARK: Dependencies
 
     #if os(iOS)
-    @Dependency(\.configurationManager) private var configurationManager
+    @Dependency(\.configurationManager)
+    private var configurationManager
     #elseif os(macOS)
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
     #endif
 
     // MARK: Shared state
 
-    @ObservationIgnored @Shared(.isCredentialImported) var isCredentialImported
-    @ObservationIgnored @Shared(.accountToken) var accountToken
-    @ObservationIgnored @Shared(.expiryWarningDismissedAt) var expiryWarningDismissedAt
-    @ObservationIgnored @Shared(.expirySoonDismissedAt) var expirySoonDismissedAt
+    @Shared(.isCredentialImported)
+    @ObservationIgnored var isCredentialImported
+    @Shared(.accountToken)
+    @ObservationIgnored var accountToken
+    @Shared(.expiryWarningDismissedAt)
+    @ObservationIgnored var expiryWarningDismissedAt
+    @Shared(.expirySoonDismissedAt)
+    @ObservationIgnored var expirySoonDismissedAt
 
     // MARK: In-memory state
 
@@ -81,10 +88,6 @@ private final class CredentialsStateManager {
     #if os(iOS)
     private var deeplinks: NymDeeplinks?
     #endif
-
-    // MARK: Init
-
-    private init() {}
 
     // MARK: Event streaming
 
@@ -183,7 +186,9 @@ private final class CredentialsStateManager {
     // MARK: Account
 
     func isAccountValid() async -> Bool {
-        if isAccountActive() { return true }
+        if isAccountActive() {
+            return true
+        }
         await updateAccountSummary()
         return isAccountActive()
     }
@@ -195,7 +200,9 @@ private final class CredentialsStateManager {
 
     func updateAccountSummary() async {
         guard !isUpdatingAccountSummary else { return }
-        if accountSummary != nil, isAccountActive() { return }
+        if accountSummary != nil, isAccountActive() {
+            return
+        }
         isUpdatingAccountSummary = true
         defer { isUpdatingAccountSummary = false }
 

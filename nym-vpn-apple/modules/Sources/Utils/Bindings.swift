@@ -43,7 +43,6 @@ extension Binding {
                 else { return nil }
                 return `case`
             },
-            
             set: { `case` in
                 if let `case` = `case` {
                     self.wrappedValue = casePath.embed(`case`)

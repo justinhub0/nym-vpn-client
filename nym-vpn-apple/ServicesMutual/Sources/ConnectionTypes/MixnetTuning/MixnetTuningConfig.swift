@@ -4,7 +4,7 @@ import NymVPNLib
 import NymVPNRpc
 #endif
 
-public struct MixnetTuningConfig: Codable, Equatable {
+public struct MixnetTuningConfig: Codable, Equatable, Sendable {
     // 'background cover traffic' slider
     public var backgroundTraffic: BackgroundCoverTrafficRate
     // Mixing delay

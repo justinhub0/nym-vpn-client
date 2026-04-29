@@ -90,7 +90,8 @@ public struct NymSnackbarFeature {
         case dismissButtonTapped
     }
 
-    @Dependency(\.dismiss) var dismiss
+    @Dependency(\.dismiss)
+    var dismiss
 
     public init() {}
 
@@ -249,16 +250,16 @@ private struct SnackbarPreviewView: View {
         ZStack {
             Color(red: 0.07, green: 0.07, blue: 0.1).ignoresSafeArea()
 
-            VStack(spacing: NymSpacing.m) {
+            VStack(spacing: NymSpacing.md) {
                 Text("Tap a button to show a snackbar")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.5))
 
                 Button("Show Confirmation") { store.send(.confirmationTapped) }
-                Button("Show Neutral")      { store.send(.neutralTapped) }
-                Button("Show Warning")      { store.send(.warningTapped) }
-                Button("Show Negative")     { store.send(.negativeTapped) }
-                Button("Show Critical")     { store.send(.criticalTapped) }
+                Button("Show Neutral") { store.send(.neutralTapped) }
+                Button("Show Warning") { store.send(.warningTapped) }
+                Button("Show Negative") { store.send(.negativeTapped) }
+                Button("Show Critical") { store.send(.criticalTapped) }
             }
         }
         .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))

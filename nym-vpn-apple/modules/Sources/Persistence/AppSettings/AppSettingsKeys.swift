@@ -160,13 +160,13 @@ public struct MigratingDNSArrayKey: SharedKey {
     public typealias Default = _SharedKeyDefault<MigratingDNSArrayKey>
 
     let key: String
-    let store: UserDefaults
+    nonisolated(unsafe) let store: UserDefaults
 
     public var id: ID { ID(key: key, store: store) }
 
     public struct ID: Hashable {
         let key: String
-        let store: UserDefaults
+        nonisolated(unsafe) let store: UserDefaults
     }
 
     public func load(

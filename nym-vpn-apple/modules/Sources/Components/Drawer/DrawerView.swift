@@ -44,7 +44,7 @@ public struct DrawerView<Tag: Hashable, Content: View>: View {
                 .clipShape(RoundedRectangle(cornerRadius: NymSpacing.section))
                 .frame(maxWidth: NymSpacing.drawerMaxWidth)
                 .padding(.horizontal, NymSpacing.default)
-                .padding(.bottom, NymSpacing.l)
+                .padding(.bottom, NymSpacing.lg)
                 .offset(y: offsetY)
         }
         .onChange(of: tag) { _, _ in

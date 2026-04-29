@@ -27,11 +27,13 @@ public struct GRPCManagerClient: Sendable {
     public var forgetAccount: @Sendable () async throws -> Void
     public var isAccountStored: @Sendable () async throws -> Bool = { false }
     public var accountSummary: @Sendable () async throws -> AccountSummary?
-    public var accountLinks: @Sendable (_ locale: String) async throws -> (account: String?, signIn: String?, signUp: String?) = { _ in (nil, nil, nil) }
+    public var accountLinks: @Sendable (_ locale: String) async throws
+        -> (account: String?, signIn: String?, signUp: String?) = { _ in (nil, nil, nil) }
     public var privyLogin: @Sendable (_ locale: String, _ name: String, _ kind: NymDeeplinkKind) async throws -> String?
     public var storePrivyAccount: @Sendable (_ callbackURLString: String) async throws -> Void
     public var handleSubscriptionPayment: @Sendable () async throws -> Void
-    public var autologin: @Sendable (_ locale: String, _ name: String, _ deeplinkKind: NymDeeplinkKind) async throws -> (url: String, pinCode: String)?
+    public var autologin: @Sendable (_ locale: String, _ name: String, _ deeplinkKind: NymDeeplinkKind) async throws
+        -> (url: String, pinCode: String)?
 
     // MARK: - Devices
     public var deviceIdentifier: @Sendable () async throws -> String?

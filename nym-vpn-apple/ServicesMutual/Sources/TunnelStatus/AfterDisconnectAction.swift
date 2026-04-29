@@ -1,4 +1,4 @@
-public enum AfterDisconnectAction: Int, Codable {
+public enum AfterDisconnectAction: Int, Codable, Sendable {
     case reconnect
     case offline
 }

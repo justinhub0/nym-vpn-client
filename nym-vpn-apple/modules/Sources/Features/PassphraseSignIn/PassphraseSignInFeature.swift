@@ -21,8 +21,10 @@ public struct PassphraseSignInFeature {
 
     enum CancelID { case login }
 
-    @Dependency(\.credentialsManager) var credentialsManager
-    @Dependency(\.dismiss) var dismiss
+    @Dependency(\.credentialsManager)
+    var credentialsManager
+    @Dependency(\.dismiss)
+    var dismiss
 
     public init() {}
 

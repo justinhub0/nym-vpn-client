@@ -8,26 +8,35 @@ public struct AppSetting {
 
         public var colorScheme: ColorScheme? {
             switch self {
-            case .light: return .light
-            case .dark: return .dark
-            case .automatic: return nil
+            case .light:
+                return .light
+            case .dark:
+                return .dark
+            case .automatic:
+                return nil
             }
         }
 
 #if os(iOS)
         public var userInterfaceStyle: UIUserInterfaceStyle {
             switch self {
-            case .automatic: return .unspecified
-            case .light: return .light
-            case .dark: return .dark
+            case .automatic:
+                return .unspecified
+            case .light:
+                return .light
+            case .dark:
+                return .dark
             }
         }
 #elseif os(macOS)
         public var nsAppearance: NSAppearance? {
             switch self {
-            case .automatic: return nil
-            case .light: return NSAppearance(named: .aqua)
-            case .dark: return NSAppearance(named: .darkAqua)
+            case .automatic:
+                return nil
+            case .light:
+                return NSAppearance(named: .aqua)
+            case .dark:
+                return NSAppearance(named: .darkAqua)
             }
         }
 #endif
@@ -40,17 +49,22 @@ public struct AppSetting {
 
         public var localizedTitle: String {
             switch self {
-            case .menubarOnly: NSLocalizedString("settings.appMode.menuBarOnly", comment: "")
-            case .dockOnly: NSLocalizedString("settings.appMode.dockOnly", comment: "")
-            case .both: NSLocalizedString("settings.appMode.both", comment: "")
+            case .menubarOnly:
+                NSLocalizedString("settings.appMode.menuBarOnly", comment: "")
+            case .dockOnly:
+                NSLocalizedString("settings.appMode.dockOnly", comment: "")
+            case .both:
+                NSLocalizedString("settings.appMode.both", comment: "")
             }
         }
 
 #if os(macOS)
         public var activationPolicy: NSApplication.ActivationPolicy {
             switch self {
-            case .menubarOnly: .accessory
-            case .dockOnly, .both: .regular
+            case .menubarOnly:
+                .accessory
+            case .dockOnly, .both:
+                .regular
             }
         }
 #endif

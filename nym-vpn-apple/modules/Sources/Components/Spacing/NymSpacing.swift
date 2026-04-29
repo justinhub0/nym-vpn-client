@@ -7,15 +7,15 @@ public enum NymSpacing {
     /// 2 pt — micro gap between tightly related elements
     public static let xxs: CGFloat = 2
     /// 8 pt — small inset / tight spacing
-    public static let s: CGFloat = 8
+    public static let sm: CGFloat = 8
     /// 10 pt — inner margin (some cases)
     public static let xs: CGFloat = 10
     /// 12 pt — medium padding
-    public static let m: CGFloat = 12
+    public static let md: CGFloat = 12
     /// 15 pt — default internal margin
     public static let `default`: CGFloat = 15
     /// 16 pt — large padding (padding_large token)
-    public static let l: CGFloat = 16
+    public static let lg: CGFloat = 16
     /// 20 pt — outer component margin (home + settings screens)
     public static let component: CGFloat = 20
     /// 24 pt — section-level padding

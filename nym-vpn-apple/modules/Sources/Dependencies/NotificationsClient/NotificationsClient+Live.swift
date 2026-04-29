@@ -22,12 +22,12 @@ extension NotificationsClient: DependencyKey {
 
 // MARK: - NotificationsStateManager
 
-@MainActor
-private final class NotificationsStateManager: NSObject {
+@MainActor private final class NotificationsStateManager: NSObject {
     static let shared = NotificationsStateManager()
-    private override init() { super.init() }
+    private nonisolated override init() { super.init() }
 
-    @Dependency(\.connectionManager) private var connectionManager
+    @Dependency(\.connectionManager)
+    private var connectionManager
 
     private let userNotificationCenter = UNUserNotificationCenter.current()
     private var subscribers: [UUID: AsyncStream<NotificationsClient.Event>.Continuation] = [:]

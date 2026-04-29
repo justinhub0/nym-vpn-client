@@ -37,12 +37,10 @@ let package = Package(
     dependencies: [
         .package(path: "../modules"),
         .package(path: "../ServicesIOS"),
-        .package(path: "../ServicesMacOS"),
         .package(path: "../ServicesMutual"),
         .package(name: "NymVPNLib", path: "../NymVPNLib"),
         .package(name: "Theme", path: "../Theme"),
         .package(url: "https://github.com/apple/swift-log", from: "1.5.4"),
-        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMinor(from: "8.57.0")),
         .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.0.0")
     ],
     targets: [

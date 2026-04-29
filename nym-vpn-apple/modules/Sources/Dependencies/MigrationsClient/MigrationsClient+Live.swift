@@ -15,12 +15,13 @@ extension MigrationsClient: DependencyKey {
 
 // MARK: - MigrationsStateManager
 
-@MainActor
-private final class MigrationsStateManager {
+@MainActor private final class MigrationsStateManager {
     static let shared = MigrationsStateManager()
 
-    @Dependency(\.configurationManager) private var configurationManager
-    @Shared(.currentEnv) private var currentEnv
+    @Dependency(\.configurationManager)
+    private var configurationManager
+    @Shared(.currentEnv)
+    private var currentEnv
 
     private init() {}
 

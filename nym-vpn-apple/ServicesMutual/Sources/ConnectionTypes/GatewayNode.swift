@@ -1,4 +1,4 @@
-public struct GatewayNode: Codable, Hashable {
+public struct GatewayNode: Codable, Hashable, Sendable {
     public let id: String
     public let location: GatewayNodeLocation?
     public let performance: GatewayNodePerformance?

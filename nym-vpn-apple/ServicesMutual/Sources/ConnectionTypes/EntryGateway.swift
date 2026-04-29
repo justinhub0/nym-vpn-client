@@ -1,7 +1,7 @@
 import Foundation
 import Theme
 
-public enum EntryGateway: Codable, Equatable {
+public enum EntryGateway: Codable, Equatable, Sendable {
     case country(String)
     case region(countryCode: String, region: String)
     case lowLatencyCountry(String)

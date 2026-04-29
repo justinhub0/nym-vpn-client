@@ -16,71 +16,98 @@ import Observation
 /// and serve existing callers. Migrate callers one at a time by replacing:
 /// - `AppSettings.shared.isX` with `@Shared(.isX) var isX` at the point of use, or
 /// - wrapping in `@ObservationIgnored @Shared(.isX) var isX` inside an `@Observable` model.
-@Observable @MainActor
-public final class AppSettings {
+@Observable
+@MainActor public final class AppSettings {
     public static let shared = AppSettings()
 
     // MARK: - Appearance
 
-    @ObservationIgnored @Shared(.currentAppearance) public var currentAppearance
+    @Shared(.currentAppearance)
+    @ObservationIgnored public var currentAppearance
 
 #if os(macOS)
-    @ObservationIgnored @Shared(.appMode) public var appMode
+    @Shared(.appMode)
+    @ObservationIgnored public var appMode
 #endif
 
     // MARK: - Account
 
-    @ObservationIgnored @Shared(.isCredentialImported) public var isCredentialImported
-    @ObservationIgnored @Shared(.accountToken) public var accountToken
-    @ObservationIgnored @Shared(.isPassphraseStored) public var isPassphraseStored
+    @Shared(.isCredentialImported)
+    @ObservationIgnored public var isCredentialImported
+    @Shared(.accountToken)
+    @ObservationIgnored public var accountToken
+    @Shared(.isPassphraseStored)
+    @ObservationIgnored public var isPassphraseStored
 
     // MARK: - Onboarding
 
-    @ObservationIgnored @Shared(.welcomeScreenDidDisplay) public var welcomeScreenDidDisplay
-    @ObservationIgnored @Shared(.onboardingDidDisplay) public var onboardingDidDisplay
-    @ObservationIgnored @Shared(.isSmallScreen) public var isSmallScreen
+    @Shared(.welcomeScreenDidDisplay)
+    @ObservationIgnored public var welcomeScreenDidDisplay
+    @Shared(.onboardingDidDisplay)
+    @ObservationIgnored public var onboardingDidDisplay
+    @Shared(.isSmallScreen)
+    @ObservationIgnored public var isSmallScreen
 
     // MARK: - Connection
 
-    @ObservationIgnored @Shared(.connectionConfig) public var connectionConfig
-    @ObservationIgnored @Shared(.countryStore) public var countryStore
-    @ObservationIgnored @Shared(.gatewayStore) public var gatewayStore
-    @ObservationIgnored @Shared(.shouldReconnect) public var shouldReconnect
+    @Shared(.connectionConfig)
+    @ObservationIgnored public var connectionConfig
+    @Shared(.countryStore)
+    @ObservationIgnored public var countryStore
+    @Shared(.gatewayStore)
+    @ObservationIgnored public var gatewayStore
+    @Shared(.shouldReconnect)
+    @ObservationIgnored public var shouldReconnect
 
     // MARK: - Environment
 
     /// Stored in the app group container. Readable by the network extension.
-    @ObservationIgnored @Shared(.currentEnv) public var currentEnv
+    @Shared(.currentEnv)
+    @ObservationIgnored public var currentEnv
 
     // MARK: - Privacy & Diagnostics
 
-    @ObservationIgnored @Shared(.isErrorReportingOn) public var isErrorReportingOn
+    @Shared(.isErrorReportingOn)
+    @ObservationIgnored public var isErrorReportingOn
     /// Stored in the app group container. Readable by the network extension.
-    @ObservationIgnored @Shared(.isDebugLogsOn) public var isDebugLogsOn
+    @Shared(.isDebugLogsOn)
+    @ObservationIgnored public var isDebugLogsOn
 
     // MARK: - VPN Features
 
-    @ObservationIgnored @Shared(.isIPv6TrafficEnabled) public var isIPv6TrafficEnabled
-    @ObservationIgnored @Shared(.isLanBypassEnabled) public var isLanBypassEnabled
-    @ObservationIgnored @Shared(.isAdBlockerEnabled) public var isAdBlockerEnabled
-    @ObservationIgnored @Shared(.isLewesEnabled) public var isLewesEnabled
-    @ObservationIgnored @Shared(.isQuicEnabled) public var isQuicEnabled
-    @ObservationIgnored @Shared(.isMixnetTuningEnabled) public var isMixnetTuningEnabled
+    @Shared(.isIPv6TrafficEnabled)
+    @ObservationIgnored public var isIPv6TrafficEnabled
+    @Shared(.isLanBypassEnabled)
+    @ObservationIgnored public var isLanBypassEnabled
+    @Shared(.isAdBlockerEnabled)
+    @ObservationIgnored public var isAdBlockerEnabled
+    @Shared(.isLewesEnabled)
+    @ObservationIgnored public var isLewesEnabled
+    @Shared(.isQuicEnabled)
+    @ObservationIgnored public var isQuicEnabled
+    @Shared(.isMixnetTuningEnabled)
+    @ObservationIgnored public var isMixnetTuningEnabled
 
     // MARK: - Custom DNS
 
-    @ObservationIgnored @Shared(.isCustomDnsEnabled) public var isCustomDnsEnabled
-    @ObservationIgnored @Shared(.customDns) public var customDns: [String]
+    @Shared(.isCustomDnsEnabled)
+    @ObservationIgnored public var isCustomDnsEnabled
+    @Shared(.customDns)
+    @ObservationIgnored public var customDns: [String]
 
     // MARK: - Statistics
 
-    @ObservationIgnored @Shared(.isStatisticsEnabled) public var isStatisticsEnabled
-    @ObservationIgnored @Shared(.statisticsConnectionCount) public var statisticsConnectionCount
+    @Shared(.isStatisticsEnabled)
+    @ObservationIgnored public var isStatisticsEnabled
+    @Shared(.statisticsConnectionCount)
+    @ObservationIgnored public var statisticsConnectionCount
 
     // MARK: - Subscription / Expiry
 
-    @ObservationIgnored @Shared(.expiryWarningDismissedAt) public var expiryWarningDismissedAt
-    @ObservationIgnored @Shared(.expirySoonDismissedAt) public var expirySoonDismissedAt
+    @Shared(.expiryWarningDismissedAt)
+    @ObservationIgnored public var expiryWarningDismissedAt
+    @Shared(.expirySoonDismissedAt)
+    @ObservationIgnored public var expirySoonDismissedAt
 
     // MARK: - Lifecycle
 

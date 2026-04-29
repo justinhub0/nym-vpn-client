@@ -44,16 +44,19 @@ extension MessagesManagerClient: DependencyKey {
 
 // MARK: - MessagesStateManager
 
-@MainActor
-private final class MessagesStateManager {
+@MainActor private final class MessagesStateManager {
     static let shared = MessagesStateManager()
-    private init() {}
 
-    @Dependency(\.configurationManager) private var configurationManager
+    nonisolated init() {}
+
+    @Dependency(\.configurationManager)
+    private var configurationManager
     #if os(macOS)
-    @Dependency(\.grpcManager) private var grpcManager
+    @Dependency(\.grpcManager)
+    private var grpcManager
     #endif
-    @Shared(.isPassphraseStored) private var isPassphraseStored
+    @Shared(.isPassphraseStored)
+    private var isPassphraseStored
 
     private let logger = Logger(label: "MessagesStateManager")
 

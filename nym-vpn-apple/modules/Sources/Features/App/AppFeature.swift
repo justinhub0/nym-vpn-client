@@ -22,7 +22,7 @@ public struct AppFeature {
         @Presents var snackbar: NymSnackbarFeature.State?
         var drawerContent: AppDrawerContent.State = .welcome(WelcomeFeature.State())
         var path = StackState<AppPath.State>()
-        var pendingDrawerContent: AppDrawerContent.State? = nil
+        var pendingDrawerContent: AppDrawerContent.State?
 
         public init() {}
     }
@@ -40,15 +40,24 @@ public struct AppFeature {
         case urlReceived(URL)
     }
 
-    @Dependency(\.configurationManager) var configurationManager
-    @Dependency(\.connectionManager) var connectionManager
-    @Dependency(\.credentialsManager) var credentialsManager
-    @Dependency(\.featureFlagsClient) var featureFlagsClient
-    @Dependency(\.gatewayManager) var gatewayManagerClient
-    @Dependency(\.messagesManager) var messagesManagerClient
-    @Dependency(\.migrationsClient) var migrationsClient
-    @Dependency(\.notificationsManager) var notificationsClient
-    @Dependency(\.sentryClient) var sentryClient
+    @Dependency(\.configurationManager)
+    var configurationManager
+    @Dependency(\.connectionManager)
+    var connectionManager
+    @Dependency(\.credentialsManager)
+    var credentialsManager
+    @Dependency(\.featureFlagsClient)
+    var featureFlagsClient
+    @Dependency(\.gatewayManager)
+    var gatewayManagerClient
+    @Dependency(\.messagesManager)
+    var messagesManagerClient
+    @Dependency(\.migrationsClient)
+    var migrationsClient
+    @Dependency(\.notificationsManager)
+    var notificationsClient
+    @Dependency(\.sentryClient)
+    var sentryClient
 
     public init() {}
 
@@ -59,9 +68,11 @@ public struct AppFeature {
             }
             Reduce { state, action in
                 switch action {
-                case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
+                case .drawerContent(.welcome(.destination(
+                    .presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
                     state.pendingDrawerContent = .oneClick(OneClickFeature.State())
                     return .none
+                // swiftlint:disable:next switch_case_on_newline
                 case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed)))))))):
                     state.snackbar = NymSnackbarFeature.State(
                         style: .critical,
@@ -87,33 +98,27 @@ public struct AppFeature {
                 case .leadingButtonTapped:
                     return .none
                 case .onTask:
-                    return .run { [
-                        configurationManager,
-                        connectionManager,
-                        credentialsManager,
-                        featureFlagsClient,
-                        gatewayManagerClient,
-                        messagesManagerClient,
-                        migrationsClient,
-                        notificationsClient,
-                        sentryClient
-                    ] _ in
+                    return .run { _ in
                         // ConfigurationManager must complete first — others depend on env
                         try await configurationManager.setup()
-                        async let _connection: Void = connectionManager.setup()
-                        async let _credentials: Void = credentialsManager.setup()
-                        async let _flags: Void = featureFlagsClient.setup()
-                        async let _gateways: Void = gatewayManagerClient.setup()
-                        async let _messages: Void = messagesManagerClient.setup()
-                        async let _migrations: Void = migrationsClient.setup()
-                        async let _notifications: Void = notificationsClient.setup()
-                        async let _sentry: Void = sentryClient.setup()
-                        _ = await (_connection, _credentials, _flags, _gateways, _messages, _migrations, _notifications, _sentry)
+                        async let connection: Void = connectionManager.setup()
+                        async let credentials: Void = credentialsManager.setup()
+                        async let flags: Void = featureFlagsClient.setup()
+                        async let gateways: Void = gatewayManagerClient.setup()
+                        async let messages: Void = messagesManagerClient.setup()
+                        async let migrations: Void = migrationsClient.setup()
+                        async let notifications: Void = notificationsClient.setup()
+                        async let sentry: Void = sentryClient.setup()
+                        _ = await (
+                            connection, credentials, flags, gateways,
+                            messages, migrations, notifications, sentry
+                        )
                     }
                 case .path:
                     return .none
                 case .snackbar(.presented(.actionButtonTapped)):
-                    return .send(.drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.clearPassphraseText)))))))))
+                    return .send(.drawerContent(.welcome(.destination(
+                        .presented(.signIn(.destination(.presented(.passphraseSignIn(.clearPassphraseText)))))))))
                 case .snackbar:
                     return .none
                 case .trailingButtonTapped:
@@ -128,7 +133,8 @@ public struct AppFeature {
                             try await credentialsManager.storeDeeplink(callbackURLString: url.absoluteString)
                         }
                         if components.host == "account", components.path == "/response" {
-                            let hasDeeplinkId = components.queryItems?.contains(where: { $0.name == "deeplink_id" }) == true
+                            let hasDeeplinkId = components.queryItems?
+                                .contains(where: { $0.name == "deeplink_id" }) == true
                             if hasDeeplinkId {
                                 try await credentialsManager.storeDeeplink(callbackURLString: url.absoluteString)
                             } else {

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GatewayNodePerformance: Codable, Hashable {
+public struct GatewayNodePerformance: Codable, Hashable, Sendable {
     public let lastUpdated: Date?
     public let score: GatewayNodeScore
     public let mixnetScore: GatewayNodeScore

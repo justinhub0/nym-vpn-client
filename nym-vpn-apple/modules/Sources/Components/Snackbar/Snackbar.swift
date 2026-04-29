@@ -63,8 +63,8 @@ public struct NymSnackbar: View {
     }
 
     public var body: some View {
-        VStack(alignment: .trailing, spacing: NymSpacing.s) {
-            HStack(alignment: .top, spacing: NymSpacing.l) {
+        VStack(alignment: .trailing, spacing: NymSpacing.sm) {
+            HStack(alignment: .top, spacing: NymSpacing.lg) {
                 iconView
                 textColumn
                 if onDismiss != nil {
@@ -75,18 +75,30 @@ public struct NymSnackbar: View {
                 actionButton(title: actionTitle)
             }
         }
-        .padding(NymSpacing.l)
-        .background(item.style.backgroundColor, in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous))
-        .shadow(color: Color.black.opacity(Constants.Shadow.innerOpacity), radius: Constants.Shadow.innerRadius, x: 0, y: Constants.Shadow.innerY)
-        .shadow(color: Color.black.opacity(Constants.Shadow.outerOpacity), radius: Constants.Shadow.outerRadius, x: 0, y: Constants.Shadow.outerY)
+        .padding(NymSpacing.lg)
+        .background(
+            item.style.backgroundColor,
+            in: RoundedRectangle(cornerRadius: Constants.cornerRadius, style: .continuous)
+        )
+        .shadow(
+            color: Color.black.opacity(Constants.Shadow.innerOpacity),
+            radius: Constants.Shadow.innerRadius,
+            x: 0,
+            y: Constants.Shadow.innerY
+        )
+        .shadow(
+            color: Color.black.opacity(Constants.Shadow.outerOpacity),
+            radius: Constants.Shadow.outerRadius,
+            x: 0,
+            y: Constants.Shadow.outerY
+        )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
     }
 
     // MARK: - Sub-views
 
-    @ViewBuilder
-    private var iconView: some View {
+    @ViewBuilder private var iconView: some View {
         Image(systemName: item.style.systemImageName)
             .resizable()
             .scaledToFit()
@@ -134,8 +146,8 @@ public struct NymSnackbar: View {
             Text(title)
                 .nymTextStyle(.bodySmallBold)
                 .foregroundStyle(item.style.contentColor)
-                .padding(.horizontal, NymSpacing.m)
-                .padding(.vertical, NymSpacing.s)
+                .padding(.horizontal, NymSpacing.md)
+                .padding(.vertical, NymSpacing.sm)
                 .overlay(
                     Capsule()
                         .strokeBorder(item.style.contentColor, lineWidth: Constants.ActionButton.borderWidth)
@@ -172,39 +184,52 @@ public struct NymSnackbar: View {
 
 // MARK: - Style helpers (private)
 
-
 private extension NymSnackbar.Style {
     var systemImageName: String {
         switch self {
-        case .confirmation: "checkmark.circle.fill"
-        case .neutral:      "info.circle.fill"
-        case .warning:      "exclamationmark.triangle.fill"
-        case .negative:     "xmark.circle.fill"
-        case .critical:     "exclamationmark.circle.fill"
+        case .confirmation:
+            "checkmark.circle.fill"
+        case .neutral:
+            "info.circle.fill"
+        case .warning:
+            "exclamationmark.triangle.fill"
+        case .negative:
+            "xmark.circle.fill"
+        case .critical:
+            "exclamationmark.circle.fill"
         }
     }
 
     var backgroundColor: Color {
         switch self {
-        case .critical: Color.Nym.snackbarCritical
-        default:        Color.Nym.snackbarSurface
+        case .critical:
+            Color.Nym.snackbarCritical
+        default:
+            Color.Nym.snackbarSurface
         }
     }
 
     var contentColor: Color {
         switch self {
-        case .critical: .white
-        default:        Color.Nym.snackbarText
+        case .critical:
+            .white
+        default:
+            Color.Nym.snackbarText
         }
     }
 
     var iconColor: Color {
         switch self {
-        case .confirmation: Color.Nym.success
-        case .neutral:      Color.Nym.snackbarText
-        case .warning:      Color.Nym.warning
-        case .negative:     Color.Nym.error
-        case .critical:     .white
+        case .confirmation:
+            Color.Nym.success
+        case .neutral:
+            Color.Nym.snackbarText
+        case .warning:
+            Color.Nym.warning
+        case .negative:
+            Color.Nym.error
+        case .critical:
+            .white
         }
     }
 }
@@ -258,8 +283,8 @@ private struct NymSnackbarModifier: ViewModifier {
                     },
                     onDismiss: { item = nil }
                 )
-                .padding(.horizontal, NymSpacing.l)
-                .padding(alignment == .top ? .top : .bottom, NymSpacing.l)
+                .padding(.horizontal, NymSpacing.lg)
+                .padding(alignment == .top ? .top : .bottom, NymSpacing.lg)
                 .transition(.move(edge: transitionEdge).combined(with: .opacity))
                 // Auto-dismiss: restart the timer whenever the item identity changes.
                 .task(id: currentItem.id) {
@@ -281,9 +306,9 @@ private struct NymSnackbarModifier: ViewModifier {
 
 #Preview("All styles") {
     ScrollView {
-        VStack(spacing: NymSpacing.l) {
+        VStack(spacing: NymSpacing.lg) {
             ForEach(previewStyles, id: \.label) { entry in
-                VStack(alignment: .leading, spacing: NymSpacing.s) {
+                VStack(alignment: .leading, spacing: NymSpacing.sm) {
                     Text(entry.label)
                         .font(.caption.bold())
                         .foregroundStyle(.white.opacity(0.5))
@@ -317,7 +342,7 @@ private struct NymSnackbarModifier: ViewModifier {
                 }
             }
         }
-        .padding(NymSpacing.l)
+        .padding(NymSpacing.lg)
     }
     .background(Color(red: 0.07, green: 0.07, blue: 0.1))
 }
@@ -329,8 +354,8 @@ private struct PreviewStyleEntry {
 
 private let previewStyles: [PreviewStyleEntry] = [
     PreviewStyleEntry(label: "Confirmation", style: .confirmation),
-    PreviewStyleEntry(label: "Neutral",      style: .neutral),
-    PreviewStyleEntry(label: "Warning",      style: .warning),
-    PreviewStyleEntry(label: "Negative",     style: .negative),
-    PreviewStyleEntry(label: "Critical",     style: .critical),
+    PreviewStyleEntry(label: "Neutral", style: .neutral),
+    PreviewStyleEntry(label: "Warning", style: .warning),
+    PreviewStyleEntry(label: "Negative", style: .negative),
+    PreviewStyleEntry(label: "Critical", style: .critical)
 ]

@@ -4,7 +4,7 @@ import Foundation
 import NymVPNRpc
 #endif
 
-public struct ConnectionConfig: Codable {
+public struct ConnectionConfig: Codable, Sendable {
     public var entry: EntryGateway
     public var exit: ExitRouter
     public var dns: [String]?

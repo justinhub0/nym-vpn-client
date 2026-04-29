@@ -5,7 +5,8 @@ import SwiftUI
 public struct OneClickFeatureView: View {
     let store: StoreOf<OneClickFeature>
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme)
+    private var colorScheme
 
     @State private var staticBaseHeight: CGFloat = 0
     @State private var nerdSectionHeight: CGFloat = 0
@@ -19,24 +20,24 @@ public struct OneClickFeatureView: View {
     public var body: some View {
         VStack(spacing: 0) {
             // Power-user section — always rendered; clipped above the card in oneClick mode
-            VStack(spacing: NymSpacing.m) {
+            VStack(spacing: NymSpacing.md) {
                 speedModeToggle
                 NymDivider()
             }
             .padding(.horizontal, NymSpacing.default)
             .padding(.top, NymSpacing.component)
-            .padding(.bottom, NymSpacing.m)
+            .padding(.bottom, NymSpacing.md)
             .background(
                 GeometryReader { geo in
                     Color.clear
                         .onAppear { powerUserHeight = geo.size.height }
-                        .onChange(of: geo.size.height) { _, h in powerUserHeight = h }
+                        .onChange(of: geo.size.height) { _, newHeight in powerUserHeight = newHeight }
                 }
             )
             .accessibilityHidden(store.displayMode == .oneClick)
 
             // Base section — always visible; its height drives the clip boundary
-            VStack(spacing: NymSpacing.m) {
+            VStack(spacing: NymSpacing.md) {
                 VStack(alignment: .leading, spacing: 0) {
                     // "Nym exit node" label — clips in when entering nerd mode
                     Text("oneClick.exitNode.label".localizedString)
@@ -44,7 +45,7 @@ public struct OneClickFeatureView: View {
                         .foregroundStyle(Color.Nym.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .frame(height: animatedDisplayMode == .nerd ? Constants.ExitLabel.visibleHeight : 0)
-                        .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.s : 0)
+                        .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.sm : 0)
                         .opacity(animatedDisplayMode == .nerd ? 1 : 0)
                         .clipped()
                         .accessibilityHidden(store.displayMode != .nerd)
@@ -56,7 +57,7 @@ public struct OneClickFeatureView: View {
                             GeometryReader { geo in
                                 Color.clear
                                     .onAppear { nerdSectionHeight = geo.size.height }
-                                    .onChange(of: geo.size.height) { _, h in nerdSectionHeight = h }
+                                    .onChange(of: geo.size.height) { _, newHeight in nerdSectionHeight = newHeight }
                             }
                         )
                         .frame(height: animatedDisplayMode == .nerd ? nerdSectionHeight : 0, alignment: .top)
@@ -66,17 +67,17 @@ public struct OneClickFeatureView: View {
                 connectButton
             }
             .padding(.horizontal, NymSpacing.default)
-            .padding(.top, NymSpacing.m)
+            .padding(.top, NymSpacing.md)
             .padding(.bottom, NymSpacing.component)
             .background(
                 // Measures only the static content (no exit label, no nerd section) so the
                 // outer frame height stays stable during nerd-mode animations.
-                VStack(spacing: NymSpacing.m) {
+                VStack(spacing: NymSpacing.md) {
                     compactServerInfo
                     connectButton
                 }
                 .padding(.horizontal, NymSpacing.default)
-                .padding(.top, NymSpacing.m)
+                .padding(.top, NymSpacing.md)
                 .padding(.bottom, NymSpacing.component)
                 .hidden()
                 .accessibilityHidden(true)
@@ -84,7 +85,7 @@ public struct OneClickFeatureView: View {
                     GeometryReader { geo in
                         Color.clear
                             .onAppear { staticBaseHeight = geo.size.height }
-                            .onChange(of: geo.size.height) { _, h in staticBaseHeight = h }
+                            .onChange(of: geo.size.height) { _, newHeight in staticBaseHeight = newHeight }
                     }
                 )
             )
@@ -93,7 +94,10 @@ public struct OneClickFeatureView: View {
             height: staticBaseHeight > 0 && powerUserHeight > 0
                 ? (animatedDisplayMode == .oneClick
                     ? staticBaseHeight
-                    : staticBaseHeight + powerUserHeight + (animatedDisplayMode == .nerd ? Constants.ExitLabel.visibleHeight + nerdSectionHeight : 0))
+                    : staticBaseHeight + powerUserHeight
+                        + (animatedDisplayMode == .nerd
+                            ? Constants.ExitLabel.visibleHeight + nerdSectionHeight
+                            : 0))
                 : nil,
             alignment: .bottom
         )
@@ -123,8 +127,7 @@ public struct OneClickFeatureView: View {
 // MARK: - View helpers
 
 private extension OneClickFeatureView {
-    @ViewBuilder
-    var compactServerInfo: some View {
+    @ViewBuilder var compactServerInfo: some View {
         switch store.selectionPhase {
         case .selecting:
             selectingRowCompact
@@ -135,7 +138,7 @@ private extension OneClickFeatureView {
 
     var selectingRowCompact: some View {
         VStack(alignment: .leading, spacing: NymSpacing.xxs) {
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: .offline)
                 Text("oneClick.server.bestForLocation".localizedString)
                     .nymTextStyle(.bodySmall)
@@ -143,7 +146,7 @@ private extension OneClickFeatureView {
                 Spacer()
                 upCaretView
             }
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: .offline)
                     .hidden()
                     .accessibilityHidden(true)
@@ -166,7 +169,7 @@ private extension OneClickFeatureView {
 
     func selectedRowCompact(info: OneClickFeature.ServerInfo) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: info.score)
                 GenericImage(imageName: info.location.countryCode.lowercased())
                     .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
@@ -180,11 +183,13 @@ private extension OneClickFeatureView {
                     Image(systemName: "atom")
                         .foregroundStyle(colorScheme == .dark ? Color.Nym.primary : Color.Nym.textPrimary)
                         .frame(width: 16, height: 16)
-                        .accessibilityLabel(Text(verbatim: "oneClick.server.postQuantum.accessibilityLabel".localizedString))
+                        .accessibilityLabel(
+                            Text(verbatim: "oneClick.server.postQuantum.accessibilityLabel".localizedString)
+                        )
                 }
                 upCaretView
             }
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: info.score)
                     .hidden()
                     .accessibilityHidden(true)
@@ -239,15 +244,14 @@ private extension OneClickFeatureView {
         .foregroundStyle(Color.Nym.gray1)
     }
 
-    @ViewBuilder
-    var nerdEntrySection: some View {
+    @ViewBuilder var nerdEntrySection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("oneClick.entryNode.label".localizedString)
                 .nymTextStyle(.bodySmall)
                 .foregroundStyle(Color.Nym.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.s : 0)
-                .padding(.top, NymSpacing.m)
+                .padding(.bottom, animatedDisplayMode == .nerd ? NymSpacing.sm : 0)
+                .padding(.top, NymSpacing.md)
             switch store.entrySelectionPhase {
             case .selecting:
                 selectingEntryRowCompact
@@ -259,14 +263,14 @@ private extension OneClickFeatureView {
 
     var selectingEntryRowCompact: some View {
         VStack(alignment: .leading, spacing: NymSpacing.xxs) {
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: .offline)
                 Text("oneClick.server.bestForLocation".localizedString)
                     .nymTextStyle(.bodySmall)
                     .foregroundStyle(Color.Nym.textPrimary)
                 Spacer()
             }
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: .offline)
                     .hidden()
                     .accessibilityHidden(true)
@@ -286,7 +290,7 @@ private extension OneClickFeatureView {
 
     func selectedEntryRowCompact(info: OneClickFeature.ServerInfo) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: info.score)
                 GenericImage(imageName: info.location.countryCode.lowercased())
                     .frame(width: Constants.FlagImage.size, height: Constants.FlagImage.size)
@@ -297,7 +301,7 @@ private extension OneClickFeatureView {
                     .foregroundStyle(Color.Nym.textPrimary)
                 Spacer()
             }
-            HStack(alignment: .center, spacing: NymSpacing.m) {
+            HStack(alignment: .center, spacing: NymSpacing.md) {
                 scoreBarsView(score: info.score)
                     .hidden()
                     .accessibilityHidden(true)
@@ -330,17 +334,23 @@ private extension OneClickFeatureView {
 
     private var connectButtonLabel: String {
         switch store.connectState {
-        case .disconnected: "oneClick.connectButton.disconnected".localizedString
-        case .connecting:   "oneClick.connectButton.connecting".localizedString
-        case .connected:    "oneClick.connectButton.connected".localizedString
+        case .disconnected:
+            "oneClick.connectButton.disconnected".localizedString
+        case .connecting:
+            "oneClick.connectButton.connecting".localizedString
+        case .connected:
+            "oneClick.connectButton.connected".localizedString
         }
     }
 
     private var connectButtonStyle: NymButton.Style {
         switch store.connectState {
-        case .disconnected: .primary
-        case .connecting:   .connecting
-        case .connected:    .connected
+        case .disconnected:
+            .primary
+        case .connecting:
+            .connecting
+        case .connected:
+            .connected
         }
     }
 
@@ -380,19 +390,27 @@ private extension OneClickFeatureView {
 private extension OneClickFeature.ServerScore {
     var variableValue: Double {
         switch self {
-        case .offline: 0.0
-        case .low:     0.25
-        case .medium:  0.75
-        case .high:    1.0
+        case .offline:
+            0.0
+        case .low:
+            0.25
+        case .medium:
+            0.75
+        case .high:
+            1.0
         }
     }
 
     var activeColor: Color {
         switch self {
-        case .high:    .green
-        case .medium:  .yellow
-        case .low:     .red
-        case .offline: Color.Nym.icon
+        case .high:
+            .green
+        case .medium:
+            .yellow
+        case .low:
+            .red
+        case .offline:
+            Color.Nym.icon
         }
     }
 }
@@ -405,11 +423,12 @@ private struct SpeedModeToggle: View {
     let speedMode: OneClickFeature.SpeedMode
     let onToggle: (OneClickFeature.SpeedMode) -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme)
+    private var colorScheme
     @State private var isPillHovered = false
 
     var body: some View {
-        HStack(spacing: NymSpacing.l) {
+        HStack(spacing: NymSpacing.lg) {
             Button { onToggle(.fast) } label: {
                 Text("oneClick.speedMode.fast".localizedString)
                     .nymTextStyle(speedMode == .fast ? .bodyDefaultBold : .bodyDefault)
@@ -470,8 +489,7 @@ private struct SpeedModeToggle: View {
         }
     }
 
-    @ViewBuilder
-    private var thumbIcon: some View {
+    @ViewBuilder private var thumbIcon: some View {
         if speedMode == .fast {
             Image(systemName: "bolt.fill")
                 .font(.system(size: Constants.thumbIconSize, weight: .semibold))
@@ -485,9 +503,12 @@ private struct SpeedModeToggle: View {
 
     private var thumbFill: Color {
         switch (speedMode, colorScheme) {
-        case (.fast, .dark):      Color.Nym.background
-        case (.anonymous, .dark): Color.Nym.gray12
-        default:                  Color.Nym.white
+        case (.fast, .dark):
+            Color.Nym.background
+        case (.anonymous, .dark):
+            Color.Nym.gray12
+        default:
+            Color.Nym.white
         }
     }
 

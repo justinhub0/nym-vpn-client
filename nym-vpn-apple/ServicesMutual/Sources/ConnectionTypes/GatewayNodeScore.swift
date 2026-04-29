@@ -1,4 +1,4 @@
-public enum GatewayNodeScore: Int, Codable {
+public enum GatewayNodeScore: Int, Codable, Sendable {
     case high = 0
     case medium = 1
     case low = 2
