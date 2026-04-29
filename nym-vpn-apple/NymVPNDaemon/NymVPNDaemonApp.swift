@@ -1,25 +1,16 @@
-import SwiftUI
-import Logging
 import AppDiscoveryService
+import AppFeature
 import AppSettings
 import AutoUpdater
 import AutoUpdates
+import ComposableArchitecture
 import ConnectionManager
-import ConfigurationManager
 import CredentialsManager
-import Constants
-import DeeplinkManager
-import ExternalLinkManager
-import FeatureFlagsManager
 import GatewayManager
 import GRPCManager
-import Home
-import ImpactGenerator
-import NotificationsManager
+import Logging
 import NymLogger
-import MessagesManager
-import Migrations
-import SentryManager
+import SwiftUI
 import Theme
 import TunnelStatus
 import UIComponents
@@ -42,35 +33,16 @@ struct NymVPNDaemonApp: App {
 
     @State private var appDiscoveryService = AppDiscoveryService()
     @ObservedObject private var appSettings = AppSettings.shared
-    @ObservedObject private var configurationManager = ConfigurationManager.shared
     @ObservedObject private var connectionManager = ConnectionManager.shared
     @ObservedObject private var credentialsManager = CredentialsManager.shared
-    @ObservedObject private var externalLinkManager = ExternalLinkManager.shared
-    @ObservedObject private var featureFlagsManager = FeatureFlagsManager.shared
     @ObservedObject private var gatewayManager = GatewayManager.shared
     @ObservedObject private var grpcManager = GRPCManager.shared
-    @ObservedObject private var impactGenerator = ImpactGenerator.shared
-    @State private var deeplinkManager = DeeplinkManager(
-        credentialsManager: CredentialsManager.shared,
-        connectionManager: ConnectionManager.shared
-    )
-
-    @State private var homeViewModel = HomeViewModel(
-        appSettings: .shared,
-        connectionManager: .shared,
-        configurationManager: .shared,
-        credentialsManager: .shared,
-        networkMonitor: .shared,
-        grpcManager: .shared,
-        externalLinkManager: .shared,
-        gatewayManager: .shared,
-        impactGenerator: .shared,
-        messagesManager: .shared
-    )
     @StateObject private var checkForUpdatesViewModel = CheckForUpdatesViewModel(updater: AutoUpdater.shared.updater)
+
+    private let store = Store(initialState: AppFeature.State()) { AppFeature() }
+
     @State private var isDisplayingAlert = false
     @State private var alertTitle = ""
-    @State private var splashScreenDidDisplay = false
     @State private var menuBarImageName = "menubarDisconnected"
     @State private var menuBarConnectButtonState = ConnectButtonState.connect
     @State private var isMenuBarVisible: Bool
@@ -78,47 +50,35 @@ struct NymVPNDaemonApp: App {
 
     init() {
         isMenuBarVisible = AppSettings.shared.appMode == .menubarOnly || AppSettings.shared.appMode == .both
-        setup()
+        ThemeConfiguration.setup()
     }
 
     var body: some Scene {
         Window(windowId, id: windowId) {
-            NavigationStack {
-                HomeView(viewModel: homeViewModel)
-                    .transition(.slide)
-            }
-            .frame(minWidth: MagicNumbers.macMinWidth.rawValue, minHeight: MagicNumbers.macMinHeight.rawValue)
-            .onAppear {
-                DispatchQueue.main.async {
-                    appDelegate.bringWindowToFront()
+            AppFeatureView(store: store)
+                .frame(minWidth: MagicNumbers.macMinWidth.rawValue, minHeight: MagicNumbers.macMinHeight.rawValue)
+                .onAppear {
+                    DispatchQueue.main.async {
+                        appDelegate.bringWindowToFront()
+                    }
                 }
-            }
-            .onDisappear {
-                if autoUpdater.didPrepareForQuit {
-                    quitApp()
+                .onDisappear {
+                    if autoUpdater.didPrepareForQuit {
+                        quitApp()
+                    }
                 }
-            }
-            .onOpenURL { incomingURL in
-                deeplinkManager.handle(url: incomingURL)
-            }
-            .alert(alertTitle, isPresented: $isDisplayingAlert) {
-                Button("ok".localizedString, role: .cancel) { }
-            }
-            .overlay {
-                quitModalOverlay()
-            }
-            .environmentObject(appSettings)
-            .environmentObject(configurationManager)
-            .environmentObject(connectionManager)
-            .environmentObject(credentialsManager)
-            .environmentObject(externalLinkManager)
-            .environmentObject(featureFlagsManager)
-            .environmentObject(gatewayManager)
-            .environmentObject(grpcManager)
-            .environmentObject(impactGenerator)
-            .environmentObject(nymLogger.logFileManager)
-            .environment(deeplinkManager)
-            .environment(appDiscoveryService)
+                .onOpenURL { url in
+                    store.send(.urlReceived(url))
+                }
+                .alert(alertTitle, isPresented: $isDisplayingAlert) {
+                    Button("ok".localizedString, role: .cancel) { }
+                }
+                .overlay {
+                    quitModalOverlay()
+                }
+                .environmentObject(appSettings)
+                .environmentObject(nymLogger.logFileManager)
+                .environment(appDiscoveryService)
         }
         .onChange(of: appSettings.appMode) { _, newMode in
             appDelegate.configureActivationPolicy(with: newMode)
@@ -139,23 +99,6 @@ struct NymVPNDaemonApp: App {
             }
         }
         menuBarExtraView()
-    }
-}
-
-private extension NymVPNDaemonApp {
-    func setup() {
-        ThemeConfiguration.setup()
-        Task {
-            // Things dependant on environment beeing set.
-            try await ConfigurationManager.shared.setup()
-            CredentialsManager.shared.setup()
-            FeatureFlagsManager.shared.setup()
-            GatewayManager.shared.setup()
-            MessagesManager.shared.setup()
-            NotificationsManager.shared.setup()
-            SentryManager.shared.setup()
-            Migrations.shared.setup()
-        }
     }
 }
 

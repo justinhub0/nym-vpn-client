@@ -40049,6 +40049,39 @@
         }
       }
     },
+    "passphraseSignIn.error.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double check your words and input settings"
+          }
+        }
+      }
+    },
+    "passphraseSignIn.error.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passphrase not recognised!"
+          }
+        }
+      }
+    },
+    "passphraseSignIn.error.tryAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
     "passphraseSignIn.textArea.placeholder": {
       "extractionState": "manual",
       "localizations": {
