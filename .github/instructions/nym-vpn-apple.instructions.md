@@ -94,6 +94,7 @@ Use the [Dependencies](https://github.com/pointfreeco/swift-dependencies) librar
   - `@Dependency(\.date.now) var now` instead of `Date()`
   - `@Dependency(\.uuid) var uuid` instead of `UUID()`
 - Do **not** link `Dependencies` to test targets — only `DependenciesTestSupport`.
+- In `+Live.swift` files, do **not** import the module the file belongs to — the file is already part of that module and Swift will warn "File is part of module; ignoring import".
 
 ---
 
@@ -228,3 +229,4 @@ If targeting platforms older than iOS 17 / macOS 14, use [Perception](https://gi
 - Do **not** use `self.` when it is not required.
 - Do **not** create unstructured `Task`s in models — push them to the view.
 - Alphabetize and group `State` properties, `Action` cases, dependencies, and `@Dependency` declarations.
+- Always add `import Foundation` explicitly to any file that uses Foundation types (`URL`, `UUID`, `Date`, `Data`, `Bundle`, `Timer`, `TimeInterval`, `NSLocalizedString`, etc.). Do **not** rely on transitive imports from `SwiftUI`, `UserNotifications`, or other frameworks to make Foundation types available.
