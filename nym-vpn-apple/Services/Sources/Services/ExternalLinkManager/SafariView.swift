@@ -1,15 +1,7 @@
 #if os(iOS)
+import ExternalLinkClient
 import SafariServices
 import SwiftUI
-
-public struct InAppSafariURL: Identifiable, Equatable {
-    public let id = UUID()
-    public let url: URL
-
-    public init(url: URL) {
-        self.url = url
-    }
-}
 
 public struct SafariView: UIViewControllerRepresentable {
     private let url: URL

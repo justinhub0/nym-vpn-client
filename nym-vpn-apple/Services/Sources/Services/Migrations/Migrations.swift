@@ -1,43 +1,13 @@
-import Foundation
-#if os(macOS)
-import ServiceManagement
-#endif
-import AppSettings
-import ConfigurationManager
-import ConnectionTypes
-import ConnectionTypes
+import Dependencies
+import MigrationsClient
 
 @MainActor public final class Migrations {
-    private let appSettings: AppSettings
-    private let configurationManager: ConfigurationManager
+    @Dependency(\.migrationsClient) private var client
 
-    public static let shared = Migrations(
-        appSettings: .shared,
-        configurationManager: .shared
-    )
-
-    private init(
-        appSettings: AppSettings,
-        configurationManager: ConfigurationManager
-    ) {
-        self.appSettings = appSettings
-        self.configurationManager = configurationManager
-    }
+    public static let shared = Migrations()
+    private init() {}
 
     public func setup() {
-        migrateToMainnet()
-    }
-}
-
-private extension Migrations {
-    func migrateToMainnet() {
-        guard appSettings.currentEnv != "mainnet",
-              !configurationManager.isSantaClaus
-        else {
-            return
-        }
-        Task { @MainActor in
-            appSettings.currentEnv = "mainnet"
-        }
+        Task { await client.setup() }
     }
 }

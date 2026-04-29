@@ -1,57 +1,16 @@
-#if os(iOS)
-import UIKit
-#endif
-import SwiftUI
+import Dependencies
+import Foundation
+import HapticsClient
 
 @MainActor public final class ImpactGenerator: ObservableObject {
-#if os(iOS)
-    private let mediumFeedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
-    private let softFeedbackGenerator = UIImpactFeedbackGenerator(style: .soft)
-    private let notificationGenerator = UINotificationFeedbackGenerator()
-#endif
+    @Dependency(\.hapticsClient) private var client
+
     public static let shared = ImpactGenerator()
+    private init() {}
 
-    init() {
-        setup()
-    }
-
-    public func softImpact() {
-#if os(iOS)
-        softFeedbackGenerator.impactOccurred()
-#endif
-    }
-
-    public func impact() {
-#if os(iOS)
-        mediumFeedbackGenerator.impactOccurred()
-#endif
-    }
-
-    public func success() {
-#if os(iOS)
-        notificationGenerator.notificationOccurred(.success)
-#endif
-    }
-
-    public func error() {
-#if os(iOS)
-        notificationGenerator.notificationOccurred(.error)
-#endif
-    }
-
-    public func warning() {
-#if os(iOS)
-        notificationGenerator.notificationOccurred(.warning)
-#endif
-    }
-}
-
-private extension ImpactGenerator {
-    func setup() {
-#if os(iOS)
-        mediumFeedbackGenerator.prepare()
-        softFeedbackGenerator.prepare()
-        notificationGenerator.prepare()
-#endif
-    }
+    public func softImpact() { client.softImpact() }
+    public func impact() { client.impact() }
+    public func success() { client.success() }
+    public func error() { client.error() }
+    public func warning() { client.warning() }
 }
