@@ -117,35 +117,35 @@ let package = Package(
         .target(
             name: "ExternalLinkManager",
             dependencies: [
-                .product(name: "Constants", package: "ServicesMutual")
+                .product(name: "Constants", package: "ServicesMutual"),
+                .product(name: "ExternalLinkClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/ExternalLinkManager"
         ),
         .target(
             name: "FeatureFlagsManager",
             dependencies: [
-                "ConfigurationManager",
-                .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS])),
-                .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS]))
+                .product(name: "FeatureFlagsClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/FeatureFlagsManager"
         ),
         .target(
             name: "GatewayManager",
             dependencies: [
-                "AppSettings",
-                .product(name: "Constants", package: "ServicesMutual"),
-                "ConfigurationManager",
-                .product(name: "AppVersionProvider", package: "ServicesMutual"),
                 .product(name: "ConnectionTypes", package: "ServicesMutual"),
-                .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS])),
-                .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS]))
+                .product(name: "GatewayManagerClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/GatewayManager"
         ),
         .target(
             name: "ImpactGenerator",
-            dependencies: [],
+            dependencies: [
+                .product(name: "HapticsClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
+            ],
             path: "Sources/Services/ImpactGenerator"
         ),
         .target(
@@ -159,9 +159,8 @@ let package = Package(
         .target(
             name: "Migrations",
             dependencies: [
-                "AppSettings",
-                "ConfigurationManager",
-                .product(name: "ConnectionTypes", package: "ServicesMutual")
+                .product(name: "MigrationsClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/Migrations"
         ),
@@ -175,9 +174,8 @@ let package = Package(
         .target(
             name: "NotificationsManager",
             dependencies: [
-                "AppSettings",
-                "ConnectionManager",
-                "NotificationMessages"
+                .product(name: "NotificationsClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/NotificationsManager"
         ),
@@ -207,21 +205,17 @@ let package = Package(
         .target(
             name: "SentryManager",
             dependencies: [
-                "AppSettings",
-                .product(name: "Sentry", package: "sentry-cocoa")
+                .product(name: "SentryClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/SentryManager"
         ),
         .target(
             name: "MessagesManager",
             dependencies: [
-                "AppSettings",
-                "ConfigurationManager",
                 .product(name: "MessageModels", package: "ServicesMutual"),
-                .product(name: "NymLogger", package: "ServicesMutual"),
-                .product(name: "DarwinNotificationCenter", package: "ServicesMutual"),
-                .product(name: "NymVPNLib", package: "NymVPNLib", condition: .when(platforms: [.iOS])),
-                .product(name: "GRPCManager", package: "ServicesMacOS", condition: .when(platforms: [.macOS]))
+                .product(name: "MessagesManagerClient", package: "modules"),
+                .product(name: "Dependencies", package: "swift-dependencies")
             ],
             path: "Sources/Services/MessagesManager"
         ),

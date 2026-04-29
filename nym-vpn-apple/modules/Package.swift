@@ -57,13 +57,13 @@ let appVersionProvider: (Package.Dependency, Target.Dependency) = (
 
 let connectionTypes: (Package.Dependency, Target.Dependency) = (
     .package(path: "../ServicesMutual"),
-    .product(name: "ConnectionTypes", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
-)
-
-let connectionTypesAll: (Package.Dependency, Target.Dependency) = (
-    .package(path: "../ServicesMutual"),
     .product(name: "ConnectionTypes", package: "ServicesMutual")
 )
+
+//let connectionTypesAll: (Package.Dependency, Target.Dependency) = (
+//    .package(path: "../ServicesMutual"),
+//    .product(name: "ConnectionTypes", package: "ServicesMutual")
+//)
 
 let errorReason: (Package.Dependency, Target.Dependency) = (
     .package(path: "../ServicesMutual"),
@@ -85,6 +85,11 @@ let messageModelsMacOS: (Package.Dependency, Target.Dependency) = (
     .product(name: "MessageModels", package: "ServicesMutual", condition: .when(platforms: [.macOS]))
 )
 
+let sentryCocoa: (Package.Dependency, Target.Dependency) = (
+    .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMinor(from: "8.57.0")),
+    .product(name: "Sentry", package: "sentry-cocoa", condition: .when(platforms: [.iOS]))
+)
+
 let dependencyPackages = [
     tca,
     sharing,
@@ -94,7 +99,8 @@ let dependencyPackages = [
     nymVPNRpc,
     nymVPNLib,
     // swiftLog.0 covers swiftLogMacOS (same swift-log package)
-    swiftLog
+    swiftLog,
+    sentryCocoa
 ]
 
 let libraries: [(Product, Target)] = [
@@ -126,12 +132,120 @@ let libraries: [(Product, Target)] = [
 
 let dependencies: [(Product, Target)] = [
     (
+        .library(name: "FeatureFlagsClient", targets: ["FeatureFlagsClient"]),
+        .target(
+            name: "FeatureFlagsClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                nymVPNLib.1,
+                .target(name: "ConfigurationManagerClient"),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS]))
+            ],
+            path: "Sources/Dependencies/FeatureFlagsClient"
+        )
+    ),
+    (
+        .library(name: "GatewayManagerClient", targets: ["GatewayManagerClient"]),
+        .target(
+            name: "GatewayManagerClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                connectionTypes.1,
+                constants.1,
+                nymVPNLib.1,
+                .target(name: "ConfigurationManagerClient"),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
+                swiftLog.1
+            ],
+            path: "Sources/Dependencies/GatewayManagerClient"
+        )
+    ),
+    (
+        .library(name: "MessagesManagerClient", targets: ["MessagesManagerClient"]),
+        .target(
+            name: "MessagesManagerClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                .target(name: "Components"),
+                messageModels.1,
+                nymVPNLib.1,
+                .target(name: "ConfigurationManagerClient"),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
+                swiftLog.1
+            ],
+            path: "Sources/Dependencies/MessagesManagerClient"
+        )
+    ),
+    (
+        .library(name: "NotificationsClient", targets: ["NotificationsClient"]),
+        .target(
+            name: "NotificationsClient",
+            dependencies: [
+                tca.1,
+                .target(name: "ConnectionManagerClient")
+            ],
+            path: "Sources/Dependencies/NotificationsClient"
+        )
+    ),
+    (
+        .library(name: "SentryClient", targets: ["SentryClient"]),
+        .target(
+            name: "SentryClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                sentryCocoa.1
+            ],
+            path: "Sources/Dependencies/SentryClient"
+        )
+    ),
+    (
+        .library(name: "MigrationsClient", targets: ["MigrationsClient"]),
+        .target(
+            name: "MigrationsClient",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                .target(name: "ConfigurationManagerClient")
+            ],
+            path: "Sources/Dependencies/MigrationsClient"
+        )
+    ),
+    (
+        .library(name: "ExternalLinkClient", targets: ["ExternalLinkClient"]),
+        .target(
+            name: "ExternalLinkClient",
+            dependencies: [
+                tca.1
+            ],
+            path: "Sources/Dependencies/ExternalLinkClient"
+        )
+    ),
+    (
+        .library(name: "HapticsClient", targets: ["HapticsClient"]),
+        .target(
+            name: "HapticsClient",
+            dependencies: [
+                tca.1
+            ],
+            path: "Sources/Dependencies/HapticsClient"
+        )
+    ),
+    (
         .library(name: "ConnectionManagerClient", targets: ["ConnectionManagerClient"]),
         .target(
             name: "ConnectionManagerClient",
             dependencies: [
                 tca.1,
-                connectionTypesAll.1,
+                connectionTypes.1,
                 tunnelStatusAll.1,
                 .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
                 swiftLog.1
@@ -180,10 +294,10 @@ let dependencies: [(Product, Target)] = [
                 tca.1,
                 sharing.1,
                 .target(name: "AppSettingsCore"),
-                connectionTypesAll.1,
+                connectionTypes.1,
                 constants.1,
                 nymVPNLib.1,
-                .target(name: "ConfigurationManagerClient", condition: .when(platforms: [.iOS])),
+                .target(name: "ConfigurationManagerClient"),
                 .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
                 errorReason.1,
                 swiftLog.1
@@ -214,6 +328,7 @@ let features: [(Product, Target)] = [
             name: "PassphraseSignInFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "CredentialsManagerClient"),
                 tca.1
             ],
             path: "Sources/Features/PassphraseSignIn"
@@ -272,9 +387,19 @@ let features: [(Product, Target)] = [
             name: "AppFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "ConfigurationManagerClient"),
+                .target(name: "ConnectionManagerClient"),
+                .target(name: "CredentialsManagerClient"),
+                .target(name: "FeatureFlagsClient"),
+                .target(name: "GatewayManagerClient"),
+                .target(name: "MigrationsClient"),
+                .target(name: "MessagesManagerClient"),
+                .target(name: "NotificationsClient"),
                 .target(name: "OneClickFeature"),
+                .target(name: "SentryClient"),
                 .target(name: "SettingsListFeature"),
                 .target(name: "WelcomeFeature"),
+                constants.1,
                 tca.1
             ],
             path: "Sources/Features/App"
