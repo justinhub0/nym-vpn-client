@@ -3,13 +3,24 @@ import AppFeature
 import AppSettings
 import AutoUpdater
 import AutoUpdates
+// import ConfigurationManager
 import ComposableArchitecture
 import ConnectionManager
+// import Constants
 import CredentialsManager
+// import DeeplinkManager
+// import ExternalLinkManager
+// import FeatureFlagsManager
 import GatewayManager
-import GRPCManager
+// import GRPCManager
+// import Home
+// import ImpactGenerator
 import Logging
+// import MessagesManager
+// import Migrations
+// import NotificationsManager
 import NymLogger
+// import SentryManager
 import SwiftUI
 import Theme
 import TunnelStatus
@@ -36,13 +47,33 @@ struct NymVPNDaemonApp: App {
     @ObservedObject private var connectionManager = ConnectionManager.shared
     @ObservedObject private var credentialsManager = CredentialsManager.shared
     @ObservedObject private var gatewayManager = GatewayManager.shared
-    @ObservedObject private var grpcManager = GRPCManager.shared
+//    @ObservedObject private var configurationManager = ConfigurationManager.shared
+//    @ObservedObject private var externalLinkManager = ExternalLinkManager.shared
+//    @ObservedObject private var featureFlagsManager = FeatureFlagsManager.shared
+//    @ObservedObject private var grpcManager = GRPCManager.shared
+//    @ObservedObject private var impactGenerator = ImpactGenerator.shared
+//    @State private var deeplinkManager = DeeplinkManager(credentialsManager: CredentialsManager.shared)
+
+//    @State private var homeViewModel = HomeViewModel(
+//        appSettings: .shared,
+//        connectionManager: .shared,
+//        configurationManager: .shared,
+//        credentialsManager: .shared,
+//        networkMonitor: .shared,
+//        grpcManager: .shared,
+//        externalLinkManager: .shared,
+//        gatewayManager: .shared,
+//        impactGenerator: .shared,
+//        messagesManager: .shared
+//    )
+
     @StateObject private var checkForUpdatesViewModel = CheckForUpdatesViewModel(updater: AutoUpdater.shared.updater)
 
     private let store = Store(initialState: AppFeature.State()) { AppFeature() }
 
     @State private var isDisplayingAlert = false
     @State private var alertTitle = ""
+//    @State private var splashScreenDidDisplay = false
     @State private var menuBarImageName = "menubarDisconnected"
     @State private var menuBarConnectButtonState = ConnectButtonState.connect
     @State private var isMenuBarVisible: Bool
@@ -51,6 +82,7 @@ struct NymVPNDaemonApp: App {
     init() {
         isMenuBarVisible = AppSettings.shared.appMode == .menubarOnly || AppSettings.shared.appMode == .both
         ThemeConfiguration.setup()
+//        setup()
     }
 
     var body: some Scene {
@@ -76,9 +108,43 @@ struct NymVPNDaemonApp: App {
                 .overlay {
                     quitModalOverlay()
                 }
-                .environmentObject(appSettings)
-                .environmentObject(nymLogger.logFileManager)
                 .environment(appDiscoveryService)
+//            NavigationStack {
+//                HomeView(viewModel: homeViewModel)
+//                    .transition(.slide)
+//            }
+//            .frame(minWidth: MagicNumbers.macMinWidth.rawValue, minHeight: MagicNumbers.macMinHeight.rawValue)
+//            .onAppear {
+//                DispatchQueue.main.async {
+//                    appDelegate.bringWindowToFront()
+//                }
+//            }
+//            .onDisappear {
+//                if autoUpdater.didPrepareForQuit {
+//                    quitApp()
+//                }
+//            }
+//            .onOpenURL { incomingURL in
+//                deeplinkManager.handle(url: incomingURL)
+//            }
+//            .alert(alertTitle, isPresented: $isDisplayingAlert) {
+//                Button("ok".localizedString, role: .cancel) { }
+//            }
+//            .overlay {
+//                quitModalOverlay()
+//            }
+//            .environmentObject(appSettings)
+//            .environmentObject(configurationManager)
+//            .environmentObject(connectionManager)
+//            .environmentObject(credentialsManager)
+//            .environmentObject(externalLinkManager)
+//            .environmentObject(featureFlagsManager)
+//            .environmentObject(gatewayManager)
+//            .environmentObject(grpcManager)
+//            .environmentObject(impactGenerator)
+//            .environmentObject(nymLogger.logFileManager)
+//            .environment(deeplinkManager)
+//            .environment(appDiscoveryService)
         }
         .onChange(of: appSettings.appMode) { _, newMode in
             appDelegate.configureActivationPolicy(with: newMode)
@@ -100,6 +166,23 @@ struct NymVPNDaemonApp: App {
         }
         menuBarExtraView()
     }
+}
+
+private extension NymVPNDaemonApp {
+//    func setup() {
+//        ThemeConfiguration.setup()
+//        Task {
+//            // Things dependant on environment beeing set.
+//            try await ConfigurationManager.shared.setup()
+//            CredentialsManager.shared.setup()
+//            FeatureFlagsManager.shared.setup()
+//            GatewayManager.shared.setup()
+//            MessagesManager.shared.setup()
+//            NotificationsManager.shared.setup()
+//            SentryManager.shared.setup()
+//            Migrations.shared.setup()
+//        }
+//    }
 }
 
 private extension NymVPNDaemonApp {
