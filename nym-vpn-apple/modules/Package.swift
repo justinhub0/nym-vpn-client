@@ -372,6 +372,7 @@ let features: [(Product, Target)] = [
             name: "AppFeature",
             dependencies: [
                 .target(name: "AccountAndDevicesFeature"),
+                .target(name: "AppSettingsCore"),
                 .target(name: "Components"),
                 .target(name: "ConfigurationManagerClient"),
                 .target(name: "ConnectionManagerClient"),

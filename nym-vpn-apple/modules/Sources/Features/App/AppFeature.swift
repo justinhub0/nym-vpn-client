@@ -1,4 +1,5 @@
 import AccountAndDevicesFeature
+import AppSettingsCore
 import Components
 import ComposableArchitecture
 import ConfigurationManagerClient
@@ -14,6 +15,7 @@ import MigrationsClient
 import NotificationsClient
 import OneClickFeature
 import SentryClient
+import Sharing
 import SettingsListFeature
 import WelcomeFeature
 
@@ -21,6 +23,7 @@ import WelcomeFeature
 public struct AppFeature {
     @ObservableState
     public struct State {
+        @Shared(.currentAppearance) var currentAppearance
         @Presents var snackbar: NymSnackbarFeature.State?
         var drawerContent: AppDrawerContent.State?
         var path = StackState<AppPath.State>()
@@ -131,11 +134,9 @@ public struct AppFeature {
                     }
                 }
                 return .none
-            case .drawerContent(.welcome(.destination(
-                .presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
+            case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
                 state.pendingDrawerContent = .oneClick(OneClickFeature.State())
                 return .none
-            // swiftlint:disable:next switch_case_on_newline
             case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed(.invalidCredential))))))))):
                 state.pendingSnackbarAction = .clearPassphrase
                 state.snackbar = NymSnackbarFeature.State(
@@ -145,7 +146,6 @@ public struct AppFeature {
                     actionTitle: "passphraseSignIn.error.tryAgain".localizedString
                 )
                 return .none
-            // swiftlint:disable:next switch_case_on_newline
             case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed(.daemonOffline))))))))):
                 state.pendingSnackbarAction = .relaunchApp
                 state.snackbar = NymSnackbarFeature.State(
@@ -170,6 +170,7 @@ public struct AppFeature {
                 }
                 return .none
             case .leadingButtonTapped:
+                state.$currentAppearance.withLock { $0 = $0 == .dark ? .light : .dark }
                 return .none
             case .onTask:
                 return .merge(

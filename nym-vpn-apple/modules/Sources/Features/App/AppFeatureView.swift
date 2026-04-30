@@ -1,13 +1,16 @@
 import AccountAndDevicesFeature
+import AppSettingsCore
 import Components
 import ComposableArchitecture
 import OneClickFeature
 import SettingsListFeature
+import Sharing
 import SwiftUI
 import WelcomeFeature
 
 public struct AppFeatureView: View {
     @Bindable var store: StoreOf<AppFeature>
+    @Shared(.currentAppearance) var currentAppearance
     @Environment(\.colorScheme)
     var colorScheme
 
@@ -51,6 +54,7 @@ public struct AppFeatureView: View {
         }
         .task { await store.send(.onTask).finish() }
         .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
+        .preferredColorScheme(currentAppearance.colorScheme)
     }
 }
 
