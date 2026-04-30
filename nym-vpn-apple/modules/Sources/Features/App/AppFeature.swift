@@ -23,11 +23,13 @@ public struct AppFeature {
         var drawerContent: AppDrawerContent.State = .welcome(WelcomeFeature.State())
         var path = StackState<AppPath.State>()
         var pendingDrawerContent: AppDrawerContent.State?
+        var pendingSnackbarAction: SnackbarAction = .clearPassphrase
 
         public init() {}
     }
 
     public enum Action {
+        case credentialStatusChanged(Bool)
         case drawerContent(AppDrawerContent.Action)
         case drawerWelcomeButtonTapped
         case drawerOneClickButtonTapped
@@ -38,6 +40,11 @@ public struct AppFeature {
         case snackbar(PresentationAction<NymSnackbarFeature.Action>)
         case trailingButtonTapped
         case urlReceived(URL)
+    }
+
+    enum SnackbarAction: Equatable {
+        case clearPassphrase
+        case relaunchApp
     }
 
     @Dependency(\.configurationManager)
@@ -56,29 +63,48 @@ public struct AppFeature {
     var migrationsClient
     @Dependency(\.notificationsManager)
     var notificationsClient
+    @Dependency(\.relaunchApp)
+    var relaunchApp
     @Dependency(\.sentryClient)
     var sentryClient
 
     public init() {}
 
     public var body: some ReducerOf<Self> {
+        // swiftlint:disable:next closure_body_length
         CombineReducers {
             Scope(state: \.drawerContent, action: \.drawerContent) {
                 AppDrawerContent.body
             }
+            // swiftlint:disable:next closure_body_length
             Reduce { state, action in
                 switch action {
+                case .credentialStatusChanged(let imported):
+                    guard imported, state.drawerContent.is(\.welcome) else { return .none }
+                    state.drawerContent = .oneClick(OneClickFeature.State())
+                    return .none
                 case .drawerContent(.welcome(.destination(
                     .presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
                     state.pendingDrawerContent = .oneClick(OneClickFeature.State())
                     return .none
                 // swiftlint:disable:next switch_case_on_newline
-                case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed)))))))):
+                case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed(.invalidCredential))))))))):
+                    state.pendingSnackbarAction = .clearPassphrase
                     state.snackbar = NymSnackbarFeature.State(
                         style: .critical,
                         title: "passphraseSignIn.error.title".localizedString,
                         message: "passphraseSignIn.error.message".localizedString,
                         actionTitle: "passphraseSignIn.error.tryAgain".localizedString
+                    )
+                    return .none
+                // swiftlint:disable:next switch_case_on_newline
+                case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginFailed(.daemonOffline))))))))):
+                    state.pendingSnackbarAction = .relaunchApp
+                    state.snackbar = NymSnackbarFeature.State(
+                        style: .critical,
+                        title: "passphraseSignIn.error.daemon.title".localizedString,
+                        message: "passphraseSignIn.error.daemon.message".localizedString,
+                        actionTitle: "passphraseSignIn.error.daemon.relaunch".localizedString
                     )
                     return .none
                 case .drawerContent:
@@ -98,27 +124,47 @@ public struct AppFeature {
                 case .leadingButtonTapped:
                     return .none
                 case .onTask:
-                    return .run { _ in
-                        // ConfigurationManager must complete first — others depend on env
-                        try await configurationManager.setup()
-                        async let connection: Void = connectionManager.setup()
-                        async let credentials: Void = credentialsManager.setup()
-                        async let flags: Void = featureFlagsClient.setup()
-                        async let gateways: Void = gatewayManagerClient.setup()
-                        async let messages: Void = messagesManagerClient.setup()
-                        async let migrations: Void = migrationsClient.setup()
-                        async let notifications: Void = notificationsClient.setup()
-                        async let sentry: Void = sentryClient.setup()
-                        _ = await (
-                            connection, credentials, flags, gateways,
-                            messages, migrations, notifications, sentry
-                        )
-                    }
+                    return .merge(
+                        .run { send in
+                            for await event in credentialsManager.observe() {
+                                if case .isCredentialImportedChanged(let imported) = event {
+                                    await send(.credentialStatusChanged(imported))
+                                }
+                            }
+                        },
+                        .run { send in
+                            try await configurationManager.setup()
+                            async let connection: Void = connectionManager.setup()
+                            async let credentials: Void = credentialsManager.setup()
+                            async let flags: Void = featureFlagsClient.setup()
+                            async let gateways: Void = gatewayManagerClient.setup()
+                            async let messages: Void = messagesManagerClient.setup()
+                            async let migrations: Void = migrationsClient.setup()
+                            async let notifications: Void = notificationsClient.setup()
+                            async let sentry: Void = sentryClient.setup()
+                            _ = await (
+                                connection, credentials, flags, gateways,
+                                messages, migrations, notifications, sentry
+                            )
+                            let isImported = await MainActor.run { credentialsManager.isValidCredentialImported() }
+                            await send(.credentialStatusChanged(isImported))
+                        }
+                    )
                 case .path:
                     return .none
                 case .snackbar(.presented(.actionButtonTapped)):
-                    return .send(.drawerContent(.welcome(.destination(
-                        .presented(.signIn(.destination(.presented(.passphraseSignIn(.clearPassphraseText)))))))))
+                    let action = state.pendingSnackbarAction
+                    state.pendingSnackbarAction = .clearPassphrase
+                    switch action {
+                    case .clearPassphrase:
+                        return .send(.drawerContent(.welcome(.destination(
+                            .presented(.signIn(.destination(.presented(.passphraseSignIn(.clearPassphraseText)))))))))
+                    case .relaunchApp:
+                        return .run { _ in await relaunchApp() }
+                    }
+                case .snackbar(.presented(.dismissButtonTapped)), .snackbar(.dismiss):
+                    state.pendingSnackbarAction = .clearPassphrase
+                    return .none
                 case .snackbar:
                     return .none
                 case .trailingButtonTapped:

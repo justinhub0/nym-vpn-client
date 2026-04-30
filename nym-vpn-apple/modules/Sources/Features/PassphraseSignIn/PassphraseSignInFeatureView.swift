@@ -87,14 +87,28 @@ private extension PassphraseSignInFeatureView {
         }
     }
 
+    @ViewBuilder
     var loginButton: some View {
-        NymButton("passphraseSignIn.loginButton".localizedString, style: .primary) {
-            store.send(.loginButtonTapped)
+        if store.submissionState == .loading {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.Nym.gray1)
+                    .frame(height: 45)
+                ProgressView()
+                    .tint(Color.Nym.gray12)
+            }
+        } else {
+            NymButton("passphraseSignIn.loginButton".localizedString, style: .primary) {
+                store.send(.loginButtonTapped)
+            }
         }
     }
 
     var borderColor: Color {
-        colorScheme == .dark
+        if store.submissionState == .failed {
+            return Color.Nym.error
+        }
+        return colorScheme == .dark
             ? Color.white.opacity(0.4)
             : Color.Nym.textPrimary.opacity(0.3)
     }

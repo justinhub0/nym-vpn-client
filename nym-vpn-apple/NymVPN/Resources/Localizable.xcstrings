@@ -40169,6 +40169,39 @@
           }
         }
       }
+    },
+    "passphraseSignIn.error.daemon.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't connect to the daemon!"
+          }
+        }
+      }
+    },
+    "passphraseSignIn.error.daemon.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch the app to authenticate. If this error persists, try reinstalling the app."
+          }
+        }
+      }
+    },
+    "passphraseSignIn.error.daemon.relaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch app"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

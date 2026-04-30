@@ -75,6 +75,12 @@ public struct GRPCManagerClient: Sendable {
     public var fetchFeatureFlags: @Sendable () async throws -> FeatureFlags?
 }
 
+// MARK: - GRPCConnectionError
+
+public enum GRPCConnectionError: Error {
+    case notConnected
+}
+
 // MARK: - Event
 
 extension GRPCManagerClient {

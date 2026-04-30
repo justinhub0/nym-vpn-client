@@ -393,8 +393,9 @@ private extension RpcClientManager {
 
 private extension RpcClientManager {
     func storeAccount(with request: StoreAccountRequest) async throws {
-        try await Task.detached { [weak self] in
-            try await self?.rpcClient?.storeAccount(request: request)
+        guard let rpcClient else { throw GRPCConnectionError.notConnected }
+        try await Task.detached { [rpcClient] in
+            try await rpcClient.storeAccount(request: request)
         }.value
     }
 

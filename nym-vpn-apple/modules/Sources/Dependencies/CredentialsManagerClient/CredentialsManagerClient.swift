@@ -3,6 +3,12 @@ import Dependencies
 import DependenciesMacros
 import Foundation
 
+// MARK: - CredentialsClientError
+
+public enum CredentialsClientError: Error {
+    case daemonNotConnected
+}
+
 // MARK: - CredentialsManagerClient
 
 @DependencyClient

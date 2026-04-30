@@ -124,7 +124,11 @@ extension CredentialsManagerClient: DependencyKey {
             environment: env
         ).login(request: .vpn(mnemonic: credential))
         #elseif os(macOS)
-        try await grpcManager.storeAccount(.vpn(mnemonic: credential))
+        do {
+            try await grpcManager.storeAccount(.vpn(mnemonic: credential))
+        } catch GRPCConnectionError.notConnected {
+            throw CredentialsClientError.daemonNotConnected
+        }
         #endif
         await checkCredentialImport()
     }
