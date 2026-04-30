@@ -36,7 +36,7 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
 @MainActor private final class RpcClientManager {
     static let shared = RpcClientManager()
 
-    nonisolated init() {
+    init() {
         Task { @MainActor [self] in
             setup()
         }

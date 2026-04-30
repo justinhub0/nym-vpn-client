@@ -47,7 +47,7 @@ extension MessagesManagerClient: DependencyKey {
 @MainActor private final class MessagesStateManager {
     static let shared = MessagesStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     @Dependency(\.configurationManager)
     private var configurationManager

@@ -99,35 +99,35 @@ private extension SettingsListFeatureView {
         settingsCard {
             NymToggle(
                 "settings.list.killSwitch".localizedString,
+                isOn: $store.isKillSwitchEnabled,
                 subtitle: "settings.list.killSwitch.subtitle".localizedString,
-                systemImage: "wifi.slash",
-                isOn: $store.isKillSwitchEnabled
+                systemImage: "wifi.slash"
             )
             .rowPadding()
             NymDivider()
                 .padding(.leading, Constants.rowHorizontalPadding)
             NymToggle(
                 "settings.list.ipv6Support".localizedString,
+                isOn: $store.isIPv6SupportEnabled,
                 subtitle: "settings.list.ipv6Support.subtitle".localizedString,
-                systemImage: "globe",
-                isOn: $store.isIPv6SupportEnabled
+                systemImage: "globe"
             )
             .rowPadding()
             NymDivider()
                 .padding(.leading, Constants.rowHorizontalPadding)
             NymToggle(
                 "settings.list.lanBypass".localizedString,
+                isOn: $store.isLANBypassEnabled,
                 subtitle: "settings.list.lanBypass.subtitle".localizedString,
-                systemImage: "network",
-                isOn: $store.isLANBypassEnabled
+                systemImage: "network"
             )
             .rowPadding()
             NymDivider()
                 .padding(.leading, Constants.rowHorizontalPadding)
             NymToggle(
                 "settings.list.airporting".localizedString,
-                systemImage: "location",
-                isOn: $store.isAirportingEnabled
+                isOn: $store.isAirportingEnabled,
+                systemImage: "location"
             )
             .rowPadding()
             NymDivider()
@@ -154,17 +154,17 @@ private extension SettingsListFeatureView {
         settingsCard {
             NymToggle(
                 "settings.list.launchAtStartup".localizedString,
-                systemImage: "rocket",
-                isOn: $store.isLaunchAtStartupEnabled
+                isOn: $store.isLaunchAtStartupEnabled,
+                systemImage: "bolt"
             )
             .rowPadding()
             NymDivider()
                 .padding(.leading, Constants.rowHorizontalPadding)
             NymToggle(
                 "settings.list.appInSystemTray".localizedString,
+                isOn: $store.isAppInSystemTrayEnabled,
                 subtitle: "settings.list.appInSystemTray.subtitle".localizedString,
-                systemImage: "menubar.dock.rectangle",
-                isOn: $store.isAppInSystemTrayEnabled
+                systemImage: "menubar.dock.rectangle"
             )
             .rowPadding()
             NymDivider()

@@ -23,9 +23,9 @@ public struct NymToggle: View {
 
     public init(
         _ label: String,
+        isOn: Binding<Bool>,
         subtitle: String? = nil,
         systemImage: String? = nil,
-        isOn: Binding<Bool>
     ) {
         self.label = label
         self.subtitle = subtitle
@@ -54,10 +54,12 @@ public struct NymToggle: View {
                             .foregroundStyle(Color.Nym.textSecondary)
                     }
                 }
+                Spacer()
             }
         }
         .toggleStyle(.switch)
         .tint(Color.Nym.primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
         // Use the title as the VoiceOver label and, when present, the subtitle
         // as the hint — read after the toggle state ("Kill Switch, switch, off.
         // Disconnect if the internet drops."). Without this explicit override
@@ -75,8 +77,8 @@ public struct NymToggle: View {
     VStack(spacing: 0) {
         NymToggle(
             "Kill Switch",
-            subtitle: "Disconnect if the internet drops",
-            isOn: .constant(true)
+            isOn: .constant(true),
+            subtitle: "Disconnect if the internet drops"
         )
         .padding(.horizontal, NymSpacing.component)
         .frame(height: 72)

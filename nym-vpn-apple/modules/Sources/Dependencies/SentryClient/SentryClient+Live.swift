@@ -14,7 +14,7 @@ extension SentryClient: DependencyKey {
             setup: { await MainActor.run { SentryStateManager.shared.setup() } }
         )
         #else
-        SentryClient()
+        SentryClient(setup: {})
         #endif
     }
 }

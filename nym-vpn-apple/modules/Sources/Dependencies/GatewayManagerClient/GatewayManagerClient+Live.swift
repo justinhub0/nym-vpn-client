@@ -52,7 +52,7 @@ extension GatewayManagerClient: DependencyKey {
 @MainActor private final class GatewayStateManager {
     static let shared = GatewayStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     @Dependency(\.configurationManager)
     private var configurationManager

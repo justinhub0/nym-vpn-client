@@ -48,7 +48,7 @@ extension CredentialsManagerClient: DependencyKey {
 @MainActor private final class CredentialsStateManager {
     static let shared = CredentialsStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     // MARK: Dependencies
 

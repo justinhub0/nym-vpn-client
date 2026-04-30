@@ -39,7 +39,7 @@ extension ConfigurationManagerClient: DependencyKey {
 @MainActor private final class ConfigurationStateManager {
     static let shared = ConfigurationStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     // MARK: Dependencies
 

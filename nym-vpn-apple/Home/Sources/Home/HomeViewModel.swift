@@ -236,10 +236,10 @@ public extension HomeViewModel {
         messagesManager.enqueueExpiryBanner(
             subtitle: dateText,
             ctaAction: { [weak self] in
-                self?.navigateToPlanPurchase()
+                Task { @MainActor [weak self] in self?.navigateToPlanPurchase() }
             },
             closeAction: { [weak self] in
-                self?.dismissExpiryBanner()
+                Task { @MainActor [weak self] in self?.dismissExpiryBanner() }
             }
         )
     }
@@ -279,8 +279,10 @@ private extension HomeViewModel {
         guard !Device.isMacOS else { return }
         messagesManager.configurePassphraseBanner(
             ctaAction: { [weak self] in
-                self?.path.append(HomeLink.settings)
-                self?.path.append(SettingLink.passphrase)
+                Task { @MainActor [weak self] in
+                    self?.path.append(HomeLink.settings)
+                    self?.path.append(SettingLink.passphrase)
+                }
             }
         )
     }

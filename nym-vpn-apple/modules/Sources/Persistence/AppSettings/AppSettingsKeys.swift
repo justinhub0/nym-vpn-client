@@ -88,7 +88,7 @@ extension SharedKey where Self == AppStorageKey<Bool>.Default {
         Self[
             .appStorage(
                 AppSettingKey.isDebugLogsOn.rawValue,
-                store: UserDefaults(suiteName: Constants.groupID.rawValue)
+                store: .appGroup
             ),
             default: false
         ]
@@ -122,7 +122,7 @@ extension SharedKey where Self == AppStorageKey<String>.Default {
         Self[
             .appStorage(
                 AppSettingKey.currentEnv.rawValue,
-                store: UserDefaults(suiteName: Constants.groupID.rawValue)
+                store: .appGroup
             ),
             default: "mainnet"
         ]

@@ -1,5 +1,11 @@
 import Foundation
 
+extension UserDefaults {
+    nonisolated(unsafe) public static let appGroup = UserDefaults(
+        suiteName: Constants.groupID.rawValue
+    )!
+}
+
 public enum Constants: String {
     case groupID = "group.net.nymtech.vpn"
     case domainName = "nym.com"

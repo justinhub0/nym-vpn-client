@@ -58,7 +58,7 @@ import ConnectionTypes
     @AppStorage(AppSettingKey.gatewayStore.rawValue)
     public var gatewayStore: String?
 
-    @AppStorage(AppSettingKey.currentEnv.rawValue, store: UserDefaults(suiteName: Constants.groupID.rawValue))
+    @AppStorage(AppSettingKey.currentEnv.rawValue, store: .appGroup)
     public var currentEnv: String = "mainnet"
 
     @AppStorage(AppSettingKey.accountToken.rawValue)
@@ -119,7 +119,7 @@ import ConnectionTypes
     @AppStorage(AppSettingKey.customDns.rawValue)
     public var customDns: [String] = []
 
-    @AppStorage(AppSettingKey.isDebugLogsOn.rawValue, store: UserDefaults(suiteName: Constants.groupID.rawValue))
+    @AppStorage(AppSettingKey.isDebugLogsOn.rawValue, store: .appGroup)
     public var isDebugLogsOn = false
 
     @AppStorage(AppSettingKey.expiryWarningDismissedAt.rawValue)

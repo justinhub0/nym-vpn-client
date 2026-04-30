@@ -24,7 +24,7 @@ extension FeatureFlagsClient: DependencyKey {
 @MainActor private final class FeatureFlagsStateManager {
     static let shared = FeatureFlagsStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     @Dependency(\.configurationManager)
     private var configurationManager

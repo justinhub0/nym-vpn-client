@@ -11,7 +11,7 @@ import TunnelStatus
 @MainActor private final class ConnectionStateManager {
     static let shared = ConnectionStateManager()
 
-    nonisolated init() {}
+    init() {}
 
     private let logger = Logger(label: "ConnectionManager macOS")
     private var continuations: [UUID: AsyncStream<ConnectionManagerClient.Event>.Continuation] = [:]

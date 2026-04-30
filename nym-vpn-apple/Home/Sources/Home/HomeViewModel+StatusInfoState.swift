@@ -107,7 +107,9 @@ extension HomeViewModel {
                 style: .noIcon,
                 ctaText: "statisticsOverlay.snackbar.improveNow".localizedString,
                 ctaAction: { [weak self] in
-                    self?.isStatisticsOverlayDisplayed = true
+                    Task { @MainActor [weak self] in
+                        self?.isStatisticsOverlayDisplayed = true
+                    }
                 }
             )
         )
