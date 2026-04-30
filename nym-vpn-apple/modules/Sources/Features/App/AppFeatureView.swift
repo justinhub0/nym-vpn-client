@@ -24,12 +24,23 @@ public struct AppFeatureView: View {
                     navigationBar
                     Spacer()
                 }
-                DrawerView(
-                    tag: drawerTag,
-                    onTransitionCompleted: { store.send(.drawerTransitionCompleted) },
-                    content: { drawerContent }
-                )
+                if let contentStore = store.scope(state: \.drawerContent, action: \.drawerContent) {
+                    DrawerView(
+                        tag: drawerTag,
+                        onTransitionCompleted: { store.send(.drawerTransitionCompleted) },
+                        content: {
+                            switch contentStore.case {
+                            case .welcome(let welcomeStore):
+                                WelcomeFeatureView(store: welcomeStore)
+                            case .oneClick(let oneClickStore):
+                                OneClickFeatureView(store: oneClickStore)
+                            }
+                        }
+                    )
+                    .transition(.move(edge: .bottom))
+                }
             }
+            .animation(.spring(duration: 0.35), value: store.drawerContent == nil)
         } destination: { store in
             switch store.case {
             case .accountAndDevices(let accountStore):
@@ -63,24 +74,14 @@ private extension AppFeatureView {
 
     var drawerTag: DrawerTag {
         switch store.pendingDrawerContent ?? store.drawerContent {
-        case .welcome:
-            .welcome
-        case .oneClick:
-            .oneClick
-        }
-    }
-
-    @ViewBuilder var drawerContent: some View {
-        switch store.scope(state: \.drawerContent, action: \.drawerContent).case {
-        case .welcome(let welcomeStore):
-            WelcomeFeatureView(store: welcomeStore)
-        case .oneClick(let oneClickStore):
-            OneClickFeatureView(store: oneClickStore)
+        case .some(.welcome), .none: .welcome
+        case .some(.oneClick): .oneClick
         }
     }
 
     var shouldShowLogo: Bool {
-        !(store.pendingDrawerContent ?? store.drawerContent).is(\.welcome)
+        guard let content = store.pendingDrawerContent ?? store.drawerContent else { return false }
+        return !content.is(\.welcome)
     }
 
     enum Constants {
