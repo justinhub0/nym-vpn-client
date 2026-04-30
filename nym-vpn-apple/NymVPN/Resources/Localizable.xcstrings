@@ -30082,6 +30082,17 @@
         }
       }
     },
+    "renewNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renew Now"
+          }
+        }
+      }
+    },
     "requestingZkNyms": {
       "extractionState": "manual",
       "localizations": {
@@ -31316,6 +31327,28 @@
         }
       }
     },
+    "settings.account.addSocialLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a social login"
+          }
+        }
+      }
+    },
+    "settings.account.addSocialLoginSuffix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " method to your account."
+          }
+        }
+      }
+    },
     "settings.account.autologin.fetchingPinCode": {
       "extractionState": "manual",
       "localizations": {
@@ -31345,6 +31378,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retry"
+          }
+        }
+      }
+    },
+    "settings.account.backupLoginLinked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup login method linked via Privy."
+          }
+        }
+      }
+    },
+    "settings.account.bandwidthUsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandwidth used"
           }
         }
       }
@@ -33970,6 +34025,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Specific IP ranges connect directly"
+          }
+        }
+      }
+    },
+    "settings.list.subscriptionExpired.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recurring payment method has been refused"
+          }
+        }
+      }
+    },
+    "settings.list.subscriptionExpired.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your subscription has expired"
           }
         }
       }

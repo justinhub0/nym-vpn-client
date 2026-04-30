@@ -12,6 +12,11 @@ public struct SettingsListFeatureView: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: NymSpacing.default) {
+                if let banner = store.expiredSubscriptionBanner {
+                    NymSnackbar(item: banner) {
+                        store.send(.renewNowTapped)
+                    }
+                }
                 accountCard
                 supportCard
                 networkCard
@@ -28,6 +33,7 @@ public struct SettingsListFeatureView: View {
         .scrollIndicators(.never)
         .background(Color.Nym.background.ignoresSafeArea())
         .navigationTitle("settings.list.title".localizedString)
+        .task { await store.send(.onTask).finish() }
     }
 }
 
@@ -64,22 +70,25 @@ public struct SettingsListFeatureView: View {
 // MARK: - Cards
 
 private extension SettingsListFeatureView {
+    @ViewBuilder
     var accountCard: some View {
-        settingsCard {
-            navigationRow(
-                label: "settings.list.accountAndDevices".localizedString,
-                subtitle: nil,
-                systemImage: "person.crop.circle"
-            ) {
-                store.send(.accountAndDevicesRowTapped)
-            }
-            NymDivider()
-                .padding(.leading, Constants.rowHorizontalPadding)
-            navigationRow(
-                label: "settings.list.passphrase".localizedString,
-                systemImage: "key"
-            ) {
-                store.send(.passphraseRowTapped)
+        if case .signedIn(let planStatus) = store.credentialState {
+            settingsCard {
+                navigationRow(
+                    label: "settings.list.accountAndDevices".localizedString,
+                    attributedSubtitle: accountRowAttributedSubtitle(for: planStatus),
+                    systemImage: "person.crop.circle"
+                ) {
+                    store.send(.accountAndDevicesRowTapped)
+                }
+                NymDivider()
+                    .padding(.leading, Constants.rowHorizontalPadding)
+                navigationRow(
+                    label: "settings.list.passphrase".localizedString,
+                    systemImage: "key"
+                ) {
+                    store.send(.passphraseRowTapped)
+                }
             }
         }
     }
@@ -303,6 +312,66 @@ private extension SettingsListFeatureView {
         .buttonStyle(.plain)
     }
 
+    func navigationRow(
+        label: String,
+        attributedSubtitle: AttributedString?,
+        systemImage: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: NymSpacing.sm) {
+                if let systemImage {
+                    GenericImage(systemImageName: systemImage)
+                        .foregroundStyle(Color.Nym.textSecondary)
+                        .frame(width: 20, height: 20)
+                }
+                VStack(alignment: .leading, spacing: NymSpacing.xxs) {
+                    Text(verbatim: label)
+                        .nymTextStyle(.titleSmall)
+                        .foregroundStyle(Color.Nym.textPrimary)
+                    if let attributedSubtitle {
+                        Text(attributedSubtitle)
+                            .nymTextStyle(.bodySmall)
+                    }
+                }
+                Spacer()
+                GenericImage(systemImageName: "chevron.right")
+                    .foregroundStyle(Color.Nym.gray1)
+                    .frame(width: 14, height: 14)
+            }
+            .padding(.vertical, Constants.rowVerticalPadding)
+            .padding(.horizontal, Constants.rowHorizontalPadding)
+        }
+        .buttonStyle(.plain)
+    }
+
+    func accountRowAttributedSubtitle(for planStatus: PlanStatus) -> AttributedString? {
+        switch planStatus {
+        case .loading:
+            var result = AttributedString("requestingZkNyms".localizedString)
+            result.foregroundColor = Color.Nym.textSecondary
+            return result
+        case .pendingPayment:
+            var result = AttributedString("confirmingPayment".localizedString)
+            result.foregroundColor = Color.Nym.error
+            return result
+        case .noActivePlan:
+            var result = AttributedString("noActivePlan".localizedString)
+            result.foregroundColor = Color.Nym.error
+            return result
+        case .active(let info):
+            let isExpiring = info.urgency == .warning || info.urgency == .critical
+            var result = AttributedString(planValidUntilText(date: info.validUntil, isExpiring: isExpiring))
+            result.foregroundColor = info.urgency.color
+            if info.renewsAutomatically && info.urgency == .healthy {
+                var autoRenews = AttributedString("\n* \("autoRenews".localizedString)")
+                autoRenews.foregroundColor = Color.Nym.gray1
+                result += autoRenews
+            }
+            return result
+        }
+    }
+
     @ViewBuilder
     func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
@@ -326,5 +395,17 @@ private extension View {
         self
             .padding(.vertical, SettingsListFeatureView.Constants.rowVerticalPadding)
             .padding(.horizontal, SettingsListFeatureView.Constants.rowHorizontalPadding)
+    }
+}
+
+// MARK: - PlanUrgency colour helper
+
+private extension PlanUrgency {
+    var color: Color {
+        switch self {
+        case .healthy:  Color.Nym.primary
+        case .warning:  Color.Nym.warning
+        case .critical: Color.Nym.orange
+        }
     }
 }

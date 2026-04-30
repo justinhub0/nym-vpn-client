@@ -1,7 +1,9 @@
+import AccountAndDevicesFeature
 import Components
 import ComposableArchitecture
 import ConfigurationManagerClient
 import ConnectionManagerClient
+import ConnectionTypes
 import Constants
 import CredentialsManagerClient
 import FeatureFlagsClient
@@ -24,11 +26,17 @@ public struct AppFeature {
         var path = StackState<AppPath.State>()
         var pendingDrawerContent: AppDrawerContent.State?
         var pendingSnackbarAction: SnackbarAction = .clearPassphrase
+        var accountSummary: AccountSummary?
+        var accountIdentifier: String?
+        var deviceIdentifier: String?
 
         public init() {}
     }
 
     public enum Action {
+        case accountSummaryChanged(AccountSummary?)
+        case accountIdentifierChanged(String?)
+        case deviceIdentifierChanged(String?)
         case credentialStatusChanged(Bool)
         case drawerContent(AppDrawerContent.Action)
         case drawerWelcomeButtonTapped
@@ -83,6 +91,45 @@ public struct AppFeature {
                     guard imported, state.drawerContent.is(\.welcome) else { return .none }
                     state.drawerContent = .oneClick(OneClickFeature.State())
                     return .none
+                case .accountSummaryChanged(let summary):
+                    state.accountSummary = summary
+                    for id in state.path.ids {
+                        if case .accountAndDevices(var adState) = state.path[id: id] {
+                            adState.apply(
+                                accountSummary: summary,
+                                accountIdentifier: adState.accountIdentifier,
+                                deviceIdentifier: adState.deviceIdentifier
+                            )
+                            state.path[id: id] = .accountAndDevices(adState)
+                        }
+                    }
+                    return .none
+                case .accountIdentifierChanged(let id):
+                    state.accountIdentifier = id
+                    for pathId in state.path.ids {
+                        if case .accountAndDevices(var adState) = state.path[id: pathId] {
+                            adState.apply(
+                                accountSummary: state.accountSummary,
+                                accountIdentifier: id,
+                                deviceIdentifier: adState.deviceIdentifier
+                            )
+                            state.path[id: pathId] = .accountAndDevices(adState)
+                        }
+                    }
+                    return .none
+                case .deviceIdentifierChanged(let id):
+                    state.deviceIdentifier = id
+                    for pathId in state.path.ids {
+                        if case .accountAndDevices(var adState) = state.path[id: pathId] {
+                            adState.apply(
+                                accountSummary: state.accountSummary,
+                                accountIdentifier: adState.accountIdentifier,
+                                deviceIdentifier: id
+                            )
+                            state.path[id: pathId] = .accountAndDevices(adState)
+                        }
+                    }
+                    return .none
                 case .drawerContent(.welcome(.destination(
                     .presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
                     state.pendingDrawerContent = .oneClick(OneClickFeature.State())
@@ -127,8 +174,17 @@ public struct AppFeature {
                     return .merge(
                         .run { send in
                             for await event in credentialsManager.observe() {
-                                if case .isCredentialImportedChanged(let imported) = event {
+                                switch event {
+                                case .isCredentialImportedChanged(let imported):
                                     await send(.credentialStatusChanged(imported))
+                                case .accountSummaryChanged(let summary):
+                                    await send(.accountSummaryChanged(summary))
+                                case .accountIdentifierChanged(let id):
+                                    await send(.accountIdentifierChanged(id))
+                                case .deviceIdentifierChanged(let id):
+                                    await send(.deviceIdentifierChanged(id))
+                                default:
+                                    break
                                 }
                             }
                         },
@@ -148,8 +204,23 @@ public struct AppFeature {
                             )
                             let isImported = await MainActor.run { credentialsManager.isValidCredentialImported() }
                             await send(.credentialStatusChanged(isImported))
+                            if isImported {
+                                let summary = await MainActor.run { credentialsManager.accountSummary() }
+                                await send(.accountSummaryChanged(summary))
+                                let accountID = await MainActor.run { credentialsManager.accountIdentifier() }
+                                await send(.accountIdentifierChanged(accountID))
+                                let deviceID = await MainActor.run { credentialsManager.deviceIdentifier() }
+                                await send(.deviceIdentifierChanged(deviceID))
+                            }
                         }
                     )
+                case .path(.element(_, action: .settings(.accountAndDevicesRowTapped))):
+                    state.path.append(.accountAndDevices(AccountAndDevicesFeature.State(
+                        accountSummary: state.accountSummary,
+                        accountIdentifier: state.accountIdentifier,
+                        deviceIdentifier: state.deviceIdentifier
+                    )))
+                    return .none
                 case .path:
                     return .none
                 case .snackbar(.presented(.actionButtonTapped)):

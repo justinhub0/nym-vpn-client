@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 public extension Color {
     // MARK: - Nym Design System Colors
@@ -48,6 +53,10 @@ public extension Color {
         /// Info
         public static let info    = Color("Nym.Info", bundle: .module)
 
+        // MARK: Brand accent colors
+        /// Orange — used for "expiring soon" urgency (matches `NymColor.orange` in legacy Theme)
+        public static let orange = Color(red: 0.98, green: 0.43, blue: 0.31)
+
         // MARK: UI Chrome
         /// Divider / separator line
         public static let divider = Color("Nym.Divider", bundle: .module)
@@ -77,6 +86,34 @@ public extension Color {
         public static let primary22 = Color("Nym.Primary22", bundle: .module)
         /// Primary 40% overlay
         public static let primary40 = Color("Nym.Primary40", bundle: .module)
+
+        // MARK: Alert (system-adaptive — automatically correct in light and dark mode)
+        /// Alert card surface — light gray in light mode, dark gray (#2c2c2e) in dark mode.
+        public static let alertSurface: Color = {
+            #if canImport(UIKit)
+            return Color(UIColor.secondarySystemBackground)
+            #else
+            return Color(NSColor.windowBackgroundColor)
+            #endif
+        }()
+
+        /// Primary text colour inside an alert — adapts to light/dark mode.
+        public static let alertPrimaryText: Color = {
+            #if canImport(UIKit)
+            return Color(UIColor.label)
+            #else
+            return Color(NSColor.labelColor)
+            #endif
+        }()
+
+        /// Secondary text colour inside an alert (e.g. message body).
+        public static let alertSecondaryText: Color = {
+            #if canImport(UIKit)
+            return Color(UIColor.secondaryLabel)
+            #else
+            return Color(NSColor.secondaryLabelColor)
+            #endif
+        }()
 
         // MARK: Snackbar (inverse surface — light on dark app background)
         /// Snackbar card surface — light gray (#EEEEEE)

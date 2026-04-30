@@ -1,3 +1,4 @@
+import AccountAndDevicesFeature
 import Components
 import ComposableArchitecture
 import OneClickFeature
@@ -23,12 +24,16 @@ public struct AppFeatureView: View {
                     navigationBar
                     Spacer()
                 }
-                DrawerView(tag: drawerTag, onTransitionCompleted: { store.send(.drawerTransitionCompleted) }) {
-                    drawerContent
-                }
+                DrawerView(
+                    tag: drawerTag,
+                    onTransitionCompleted: { store.send(.drawerTransitionCompleted) },
+                    content: { drawerContent }
+                )
             }
         } destination: { store in
             switch store.case {
+            case .accountAndDevices(let accountStore):
+                AccountAndDevicesFeatureView(store: accountStore)
             case .settings(let settingsStore):
                 SettingsListFeatureView(store: settingsStore)
             }

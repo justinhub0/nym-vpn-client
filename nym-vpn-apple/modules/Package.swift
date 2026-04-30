@@ -371,6 +371,7 @@ let features: [(Product, Target)] = [
         .target(
             name: "AppFeature",
             dependencies: [
+                .target(name: "AccountAndDevicesFeature"),
                 .target(name: "Components"),
                 .target(name: "ConfigurationManagerClient"),
                 .target(name: "ConnectionManagerClient"),
@@ -384,6 +385,7 @@ let features: [(Product, Target)] = [
                 .target(name: "SentryClient"),
                 .target(name: "SettingsListFeature"),
                 .target(name: "WelcomeFeature"),
+                connectionTypes.1,
                 constants.1,
                 tca.1
             ],
@@ -396,9 +398,23 @@ let features: [(Product, Target)] = [
             name: "SettingsListFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "CredentialsManagerClient"),
+                connectionTypes.1,
                 tca.1
             ],
             path: "Sources/Features/Settings/SettingsListFeature"
+        )
+    ),
+    (
+        .library(name: "AccountAndDevicesFeature", targets: ["AccountAndDevicesFeature"]),
+        .target(
+            name: "AccountAndDevicesFeature",
+            dependencies: [
+                .target(name: "Components"),
+                connectionTypes.1,
+                tca.1
+            ],
+            path: "Sources/Features/Settings/AccountAndDevicesFeature"
         )
     )
 ]
