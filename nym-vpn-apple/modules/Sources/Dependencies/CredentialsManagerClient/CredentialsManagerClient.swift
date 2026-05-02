@@ -41,6 +41,7 @@ public struct CredentialsManagerClient: Sendable {
     public var isValidCredentialImported: @MainActor @Sendable () -> Bool = { false }
     public var accountToken: @MainActor @Sendable () -> String? = { nil }
     public var accountSummary: @MainActor @Sendable () -> AccountSummary? = { nil }
+    public var accountSummaryFetchFailed: @MainActor @Sendable () -> Bool = { false }
     public var accountIdentifier: @MainActor @Sendable () -> String? = { nil }
     public var deviceIdentifier: @MainActor @Sendable () -> String? = { nil }
 }

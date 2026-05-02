@@ -11,16 +11,21 @@ import GRPCManagerClient
 public struct SettingsListFeature {
     @ObservableState
     public struct State: Equatable {
+        var accountSummaryFetchFailed: Bool = false
         var appVersion: String
         var credentialState: CredentialState = .signedOut
         var daemonVersion: String?
         var isAirportingEnabled: Bool
+        var isCredentialImported: Bool = false
         var isSantaClaus: Bool = false
         var isAppInSystemTrayEnabled: Bool
         var isIPv6SupportEnabled: Bool
         var isKillSwitchEnabled: Bool
         var isLANBypassEnabled: Bool
         var isLaunchAtStartupEnabled: Bool
+        /// Plan status derived from the most recent `AccountSummary` (nil if none received yet).
+        /// Stored instead of the raw `AccountSummary` because `AccountSummary` is not `Equatable`.
+        var summaryPlanStatus: PlanStatus?
 
         /// A persistent `.critical` banner shown when the user's plan has lapsed.
         /// Returns `nil` when no banner should be displayed.
@@ -63,6 +68,7 @@ public struct SettingsListFeature {
         case appVersionTripleTapped
         case credentialStatusChanged(Bool)
         case accountSummaryChanged(AccountSummary?)
+        case accountSummaryFetchFailedChanged(Bool)
         case daemonVersionChanged(String)
         case isSantaClausLoaded(Bool)
         case legalRowTapped
@@ -105,6 +111,8 @@ public struct SettingsListFeature {
                         let summary = await MainActor.run { credentialsManager.accountSummary() }
                         await send(.accountSummaryChanged(summary))
                     }
+                    let fetchFailed = await MainActor.run { credentialsManager.accountSummaryFetchFailed() }
+                    await send(.accountSummaryFetchFailedChanged(fetchFailed))
 #if os(macOS)
                     try? await grpcManager.version()
 #endif
@@ -116,6 +124,8 @@ public struct SettingsListFeature {
                                     await send(.credentialStatusChanged(imported))
                                 case .accountSummaryChanged(let summary):
                                     await send(.accountSummaryChanged(summary))
+                                case .accountSummaryFetchFailedChanged(let failed):
+                                    await send(.accountSummaryFetchFailedChanged(failed))
                                 default:
                                     break
                                 }
@@ -136,19 +146,32 @@ public struct SettingsListFeature {
                     }
                 }
             case .credentialStatusChanged(let isImported):
-                if isImported {
-                    if case .signedOut = state.credentialState {
-                        state.credentialState = .signedIn(.loading)
-                    }
-                    // Already .signedIn: preserve current plan status until summary arrives.
-                } else {
-                    state.credentialState = .signedOut
+                state.isCredentialImported = isImported
+                if !isImported {
+                    state.summaryPlanStatus = nil
+                    state.accountSummaryFetchFailed = false
                 }
+                state.credentialState = Self.deriveCredentialState(
+                    isImported: state.isCredentialImported,
+                    summaryPlanStatus: state.summaryPlanStatus,
+                    fetchFailed: state.accountSummaryFetchFailed
+                )
                 return .none
             case .accountSummaryChanged(let summary):
-                if case .signedIn = state.credentialState {
-                    state.credentialState = .signedIn(planStatus(from: summary))
-                }
+                state.summaryPlanStatus = summary.map { planStatus(from: $0) }
+                state.credentialState = Self.deriveCredentialState(
+                    isImported: state.isCredentialImported,
+                    summaryPlanStatus: state.summaryPlanStatus,
+                    fetchFailed: state.accountSummaryFetchFailed
+                )
+                return .none
+            case .accountSummaryFetchFailedChanged(let failed):
+                state.accountSummaryFetchFailed = failed
+                state.credentialState = Self.deriveCredentialState(
+                    isImported: state.isCredentialImported,
+                    summaryPlanStatus: state.summaryPlanStatus,
+                    fetchFailed: state.accountSummaryFetchFailed
+                )
                 return .none
             case .appVersionTripleTapped:
                 return .none
@@ -174,5 +197,20 @@ public struct SettingsListFeature {
                 return .none
             }
         }
+    }
+
+    /// Derives the visible `CredentialState` from the inputs that influence it. Pure helper so
+    /// every event handler can re-derive without worrying about action ordering.
+    ///
+    /// `summaryPlanStatus` (when non-nil) wins over `fetchFailed` so a real `.noActivePlan`
+    /// is never masked by a stale failure flag.
+    private static func deriveCredentialState(
+        isImported: Bool,
+        summaryPlanStatus: PlanStatus?,
+        fetchFailed: Bool
+    ) -> CredentialState {
+        guard isImported else { return .signedOut }
+        if let summaryPlanStatus { return .signedIn(summaryPlanStatus) }
+        return .signedIn(fetchFailed ? .pendingPayment : .loading)
     }
 }

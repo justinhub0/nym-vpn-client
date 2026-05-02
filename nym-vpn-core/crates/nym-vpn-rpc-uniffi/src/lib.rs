@@ -124,6 +124,25 @@ impl RpcClient {
         Ok(())
     }
 
+    pub async fn set_gateway_selection_algorithm(
+        &self,
+        gateway_selection_algorithm: nym_vpn_lib_types::GatewaySelectionAlgorithm,
+    ) -> Result<()> {
+        self.inner
+            .clone()
+            .set_gateway_selection_algorithm(gateway_selection_algorithm)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn set_enable_geo_location(&self, enable_geo_location: bool) -> Result<()> {
+        self.inner
+            .clone()
+            .set_enable_geo_location(enable_geo_location)
+            .await?;
+        Ok(())
+    }
+
     pub async fn set_network(&self, network: String) -> Result<()> {
         self.inner.clone().set_network(network).await?;
         Ok(())

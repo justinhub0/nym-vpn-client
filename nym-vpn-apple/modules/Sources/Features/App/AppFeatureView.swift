@@ -2,9 +2,13 @@ import AccountAndDevicesFeature
 import AppSettingsCore
 import Components
 import ComposableArchitecture
+import GeneratePassphraseFeature
 import OneClickFeature
+import ProcessingAccountFeature
+import SantasFeature
 import SettingsListFeature
 import Sharing
+import SignUpFeature
 import SwiftUI
 import WelcomeFeature
 
@@ -42,12 +46,17 @@ public struct AppFeatureView: View {
                     )
                     .transition(.move(edge: .bottom))
                 }
+                #if os(iOS)
+                signUpFullScreenOverlay
+                #endif
             }
             .animation(.spring(duration: 0.35), value: store.drawerContent == nil)
         } destination: { store in
             switch store.case {
             case .accountAndDevices(let accountStore):
                 AccountAndDevicesFeatureView(store: accountStore)
+            case .santasMenu(let santasStore):
+                SantasFeatureView(store: santasStore)
             case .settings(let settingsStore):
                 SettingsListFeatureView(store: settingsStore)
             }
@@ -71,6 +80,43 @@ public struct AppFeatureView: View {
 // MARK: - View helpers
 
 private extension AppFeatureView {
+    #if os(iOS)
+    /// iOS-only full-screen overlay for the anonymous-sign-up flow.
+    /// The overlay reaches in via deep store scoping so that the
+    /// `GeneratePassphrase` / `ProcessingAccount` views escape the
+    /// drawer/card clipping that would otherwise crop them.
+    @ViewBuilder
+    var signUpFullScreenOverlay: some View {
+        if let drawerStore = store.scope(state: \.drawerContent, action: \.drawerContent),
+           case .welcome(let welcomeStore) = drawerStore.case,
+           let welcomeDestStore = welcomeStore.scope(
+            state: \.destination,
+            action: \.destination.presented
+           ),
+           case .signUp(let signUpStore) = welcomeDestStore.case {
+            ZStack {
+                if let generateStore = signUpStore.scope(
+                    state: \.destination?.generatePassphrase,
+                    action: \.destination.generatePassphrase
+                ) {
+                    GeneratePassphraseFeatureView(store: generateStore)
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+                if let processingStore = signUpStore.scope(
+                    state: \.destination?.processingAccount,
+                    action: \.destination.processingAccount
+                ) {
+                    ProcessingAccountFeatureView(store: processingStore)
+                        .transition(.opacity)
+                        .zIndex(2)
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: signUpStore.destination != nil)
+        }
+    }
+    #endif
+
     enum DrawerTag: Hashable {
         case welcome
         case oneClick

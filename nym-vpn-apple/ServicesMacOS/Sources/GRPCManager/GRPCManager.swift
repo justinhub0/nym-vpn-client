@@ -55,6 +55,7 @@ import TunnelStatus
         case let .connectionInfoDataChanged(value): connectionInfoData = value
         case let .networkNameChanged(value): networkName = value
         case let .daemonVersionChanged(value): daemonVersion = value
+        case .configChanged: break
         }
     }
 }

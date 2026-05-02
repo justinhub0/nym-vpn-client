@@ -14,6 +14,7 @@ import MessagesManagerClient
 import MigrationsClient
 import NotificationsClient
 import OneClickFeature
+import SantasFeature
 import SentryClient
 import Sharing
 import SettingsListFeature
@@ -30,6 +31,7 @@ public struct AppFeature {
         var pendingDrawerContent: AppDrawerContent.State?
         var pendingSnackbarAction: SnackbarAction = .clearPassphrase
         var accountSummary: AccountSummary?
+        var accountSummaryFetchFailed: Bool = false
         var accountIdentifier: String?
         var deviceIdentifier: String?
 
@@ -38,6 +40,7 @@ public struct AppFeature {
 
     public enum Action {
         case accountSummaryChanged(AccountSummary?)
+        case accountSummaryFetchFailedChanged(Bool)
         case accountIdentifierChanged(String?)
         case deviceIdentifierChanged(String?)
         case credentialStatusChanged(Bool)
@@ -97,42 +100,19 @@ public struct AppFeature {
                 return .none
             case .accountSummaryChanged(let summary):
                 state.accountSummary = summary
-                for id in state.path.ids {
-                    if case .accountAndDevices(var adState) = state.path[id: id] {
-                        adState.apply(
-                            accountSummary: summary,
-                            accountIdentifier: adState.accountIdentifier,
-                            deviceIdentifier: adState.deviceIdentifier
-                        )
-                        state.path[id: id] = .accountAndDevices(adState)
-                    }
-                }
+                Self.pushSnapshotToAccountAndDevices(state: &state)
+                return .none
+            case .accountSummaryFetchFailedChanged(let failed):
+                state.accountSummaryFetchFailed = failed
+                Self.pushSnapshotToAccountAndDevices(state: &state)
                 return .none
             case .accountIdentifierChanged(let id):
                 state.accountIdentifier = id
-                for pathId in state.path.ids {
-                    if case .accountAndDevices(var adState) = state.path[id: pathId] {
-                        adState.apply(
-                            accountSummary: state.accountSummary,
-                            accountIdentifier: id,
-                            deviceIdentifier: adState.deviceIdentifier
-                        )
-                        state.path[id: pathId] = .accountAndDevices(adState)
-                    }
-                }
+                Self.pushSnapshotToAccountAndDevices(state: &state)
                 return .none
             case .deviceIdentifierChanged(let id):
                 state.deviceIdentifier = id
-                for pathId in state.path.ids {
-                    if case .accountAndDevices(var adState) = state.path[id: pathId] {
-                        adState.apply(
-                            accountSummary: state.accountSummary,
-                            accountIdentifier: adState.accountIdentifier,
-                            deviceIdentifier: id
-                        )
-                        state.path[id: pathId] = .accountAndDevices(adState)
-                    }
-                }
+                Self.pushSnapshotToAccountAndDevices(state: &state)
                 return .none
             case .drawerContent(.welcome(.destination(.presented(.signIn(.destination(.presented(.passphraseSignIn(.loginSucceeded)))))))):
                 state.pendingDrawerContent = .oneClick(OneClickFeature.State())
@@ -181,6 +161,8 @@ public struct AppFeature {
                                 await send(.credentialStatusChanged(imported))
                             case .accountSummaryChanged(let summary):
                                 await send(.accountSummaryChanged(summary))
+                            case .accountSummaryFetchFailedChanged(let failed):
+                                await send(.accountSummaryFetchFailedChanged(failed))
                             case .accountIdentifierChanged(let id):
                                 await send(.accountIdentifierChanged(id))
                             case .deviceIdentifierChanged(let id):
@@ -214,14 +196,20 @@ public struct AppFeature {
                             let deviceID = await MainActor.run { credentialsManager.deviceIdentifier() }
                             await send(.deviceIdentifierChanged(deviceID))
                         }
+                        let fetchFailed = await MainActor.run { credentialsManager.accountSummaryFetchFailed() }
+                        await send(.accountSummaryFetchFailedChanged(fetchFailed))
                     }
                 )
             case .path(.element(_, action: .settings(.accountAndDevicesRowTapped))):
                 state.path.append(.accountAndDevices(AccountAndDevicesFeature.State(
                     accountSummary: state.accountSummary,
                     accountIdentifier: state.accountIdentifier,
-                    deviceIdentifier: state.deviceIdentifier
+                    deviceIdentifier: state.deviceIdentifier,
+                    accountSummaryFetchFailed: state.accountSummaryFetchFailed
                 )))
+                return .none
+            case .path(.element(_, action: .settings(.appVersionTripleTapped))):
+                state.path.append(.santasMenu(SantasFeature.State()))
                 return .none
             case .path:
                 return .none
@@ -269,6 +257,39 @@ public struct AppFeature {
         }
         .ifLet(\.$snackbar, action: \.snackbar) {
             NymSnackbarFeature()
+        }
+    }
+
+    /// Cached projection of the account-related State fields that the
+    /// `AccountAndDevicesFeature` consumes. Centralising the four fields here keeps
+    /// path-update sites symmetric and makes adding new fields a one-line change.
+    private struct AccountAndDevicesSnapshot {
+        let summary: AccountSummary?
+        let accountId: String?
+        let deviceId: String?
+        let fetchFailed: Bool
+    }
+
+    /// Walks the navigation stack and applies the current account snapshot to every
+    /// `.accountAndDevices` entry so route-specific UI stays in sync with the parent's
+    /// observation of the credentials event stream.
+    private static func pushSnapshotToAccountAndDevices(state: inout State) {
+        let snapshot = AccountAndDevicesSnapshot(
+            summary: state.accountSummary,
+            accountId: state.accountIdentifier,
+            deviceId: state.deviceIdentifier,
+            fetchFailed: state.accountSummaryFetchFailed
+        )
+        for pathId in state.path.ids {
+            if case .accountAndDevices(var adState) = state.path[id: pathId] {
+                adState.apply(
+                    accountSummary: snapshot.summary,
+                    accountIdentifier: snapshot.accountId,
+                    deviceIdentifier: snapshot.deviceId,
+                    accountSummaryFetchFailed: snapshot.fetchFailed
+                )
+                state.path[id: pathId] = .accountAndDevices(adState)
+            }
         }
     }
 }

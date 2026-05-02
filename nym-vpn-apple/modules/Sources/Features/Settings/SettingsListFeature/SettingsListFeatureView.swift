@@ -272,6 +272,11 @@ private extension SettingsListFeatureView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, NymSpacing.component)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 3) {
+            guard store.isSantaClaus else { return }
+            store.send(.appVersionTripleTapped)
+        }
     }
 }
 
@@ -353,7 +358,7 @@ private extension SettingsListFeatureView {
             return result
         case .pendingPayment:
             var result = AttributedString("confirmingPayment".localizedString)
-            result.foregroundColor = Color.Nym.error
+            result.foregroundColor = Color.Nym.warning
             return result
         case .noActivePlan:
             var result = AttributedString("noActivePlan".localizedString)

@@ -112,6 +112,19 @@ let libraries: [(Product, Target)] = [
                 .process("Resources/Localizable.xcstrings")
             ]
         )
+    ),
+    (
+        // Bridge target hosting legacy visual primitives ported from
+        // `UIComponents`/`Theme`. Delete once anonymous-sign-up Figma
+        // designs land. See `Sources/LegacyComponents/README.md`.
+        .library(name: "LegacyComponents", targets: ["LegacyComponents"]),
+        .target(
+            name: "LegacyComponents",
+            dependencies: [
+                .target(name: "Components")
+            ],
+            path: "Sources/LegacyComponents"
+        )
     )
 ]
 
@@ -320,6 +333,33 @@ let features: [(Product, Target)] = [
         )
     ),
     (
+        .library(name: "ProcessingAccountFeature", targets: ["ProcessingAccountFeature"]),
+        .target(
+            name: "ProcessingAccountFeature",
+            dependencies: [
+                .target(name: "Components"),
+                .target(name: "LegacyComponents"),
+                .target(name: "CredentialsManagerClient"),
+                tca.1
+            ],
+            path: "Sources/Features/ProcessingAccount"
+        )
+    ),
+    (
+        .library(name: "GeneratePassphraseFeature", targets: ["GeneratePassphraseFeature"]),
+        .target(
+            name: "GeneratePassphraseFeature",
+            dependencies: [
+                .target(name: "Components"),
+                .target(name: "LegacyComponents"),
+                .target(name: "CredentialsManagerClient"),
+                .target(name: "ProcessingAccountFeature"),
+                tca.1
+            ],
+            path: "Sources/Features/GeneratePassphrase"
+        )
+    ),
+    (
         .library(name: "SignInFeature", targets: ["SignInFeature"]),
         .target(
             name: "SignInFeature",
@@ -337,6 +377,11 @@ let features: [(Product, Target)] = [
             name: "SignUpFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "ExternalLinkClient"),
+                .target(name: "GeneratePassphraseFeature"),
+                .target(name: "PassphraseSignInFeature"),
+                .target(name: "ProcessingAccountFeature"),
+                constants.1,
                 tca.1
             ],
             path: "Sources/Features/SignUp"
@@ -384,13 +429,16 @@ let features: [(Product, Target)] = [
                 .target(name: "CredentialsManagerClient"),
                 .target(name: "FeatureFlagsClient"),
                 .target(name: "GatewayManagerClient"),
+                .target(name: "GeneratePassphraseFeature"),
                 .target(name: "MigrationsClient"),
                 .target(name: "MessagesManagerClient"),
                 .target(name: "NotificationsClient"),
                 .target(name: "OneClickFeature"),
+                .target(name: "ProcessingAccountFeature"),
                 .target(name: "SantasFeature"),
                 .target(name: "SentryClient"),
                 .target(name: "SettingsListFeature"),
+                .target(name: "SignUpFeature"),
                 .target(name: "WelcomeFeature"),
                 connectionTypes.1,
                 constants.1,
@@ -474,6 +522,53 @@ let package = Package(
                     tunnelStatus.1
                 ],
                 path: "Tests/Features/OneClick"
+            ),
+            .testTarget(
+                name: "SignUpFeatureTests",
+                dependencies: [
+                    "SignUpFeature",
+                    "GeneratePassphraseFeature",
+                    "PassphraseSignInFeature",
+                    tca.1,
+                    constants.1
+                ],
+                path: "Tests/Features/SignUp"
+            ),
+            .testTarget(
+                name: "GeneratePassphraseFeatureTests",
+                dependencies: [
+                    "GeneratePassphraseFeature",
+                    "ProcessingAccountFeature",
+                    tca.1
+                ],
+                path: "Tests/Features/GeneratePassphrase"
+            ),
+            .testTarget(
+                name: "ProcessingAccountFeatureTests",
+                dependencies: [
+                    "ProcessingAccountFeature",
+                    tca.1
+                ],
+                path: "Tests/Features/ProcessingAccount"
+            ),
+            .testTarget(
+                name: "SettingsListFeatureTests",
+                dependencies: [
+                    "SettingsListFeature",
+                    tca.1,
+                    connectionTypes.1
+                ],
+                path: "Tests/Features/SettingsList"
+            ),
+            .testTarget(
+                name: "AccountAndDevicesFeatureTests",
+                dependencies: [
+                    "AccountAndDevicesFeature",
+                    "Components",
+                    tca.1,
+                    connectionTypes.1
+                ],
+                path: "Tests/Features/AccountAndDevices"
             )
         ],
 )

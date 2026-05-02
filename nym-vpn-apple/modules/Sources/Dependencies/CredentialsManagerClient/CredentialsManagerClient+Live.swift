@@ -37,6 +37,7 @@ extension CredentialsManagerClient: DependencyKey {
             isValidCredentialImported: { manager.isValidCredentialImported },
             accountToken: { manager.accountToken },
             accountSummary: { manager.accountSummary },
+            accountSummaryFetchFailed: { manager.accountSummaryFetchFailed },
             accountIdentifier: { manager.accountIdentifier },
             deviceIdentifier: { manager.deviceIdentifier }
         )
@@ -76,6 +77,7 @@ extension CredentialsManagerClient: DependencyKey {
     private let logger = Logger(label: "CredentialsStateManager")
     private var didSetup = false
     private(set) var accountSummary: AccountSummary?
+    private(set) var accountSummaryFetchFailed: Bool = false
     private(set) var accountIdentifier: String?
     private(set) var deviceIdentifier: String?
     private var isUpdatingAccountSummary = false
@@ -185,6 +187,7 @@ extension CredentialsManagerClient: DependencyKey {
         if previousSummary != nil {
             broadcast(.accountSummaryChanged(nil))
         }
+        updateAccountSummaryFetchFailed(false)
     }
 
     // MARK: Account
@@ -338,19 +341,30 @@ private extension CredentialsStateManager {
         guard isCredentialImported != value else { return }
         $isCredentialImported.withLock { $0 = value }
         broadcast(.isCredentialImportedChanged(value))
+        if !value {
+            updateAccountSummaryFetchFailed(false)
+        }
+    }
+
+    /// Single mutator for the `accountSummaryFetchFailed` flag. No-ops on unchanged value
+    /// and broadcasts the change to subscribers, keeping stored state and event stream aligned.
+    func updateAccountSummaryFetchFailed(_ value: Bool) {
+        guard accountSummaryFetchFailed != value else { return }
+        accountSummaryFetchFailed = value
+        broadcast(.accountSummaryFetchFailedChanged(value))
     }
 
     func fetchAccountSummary() async {
         #if os(iOS)
         do {
-            guard let dataDir = try? dataFolderURL().path() else { return }
-            guard let env = try? configurationManager.networkEnv() ?? .newWithMainnetFallback() else { return }
+            let dataDir = try dataFolderURL().path()
+            let env = try configurationManager.networkEnv() ?? .newWithMainnetFallback()
             guard let summary = try await NymVpnAccountStorage(
                 dataDir: dataDir,
                 environment: env
             ).getAccountSummary() else {
-                broadcast(.accountSummaryFetchFailedChanged(true))
                 logger.debug("fetchAccountSummary (iOS): getAccountSummary returned nil without throwing")
+                updateAccountSummaryFetchFailed(true)
                 return
             }
             let innerSub = summary.subscription?.subscription
@@ -369,24 +383,24 @@ private extension CredentialsStateManager {
             )
             accountSummary = newSummary
             broadcast(.accountSummaryChanged(newSummary))
-            broadcast(.accountSummaryFetchFailedChanged(false))
+            updateAccountSummaryFetchFailed(false)
         } catch {
-            broadcast(.accountSummaryFetchFailedChanged(true))
             logger.error(
                 "fetchAccountSummary (iOS) failed errorType=\(String(describing: Swift.type(of: error)))"
             )
+            updateAccountSummaryFetchFailed(true)
         }
         #elseif os(macOS)
         do {
             let summary = try await grpcManager.accountSummary()
             accountSummary = summary
             broadcast(.accountSummaryChanged(summary))
-            broadcast(.accountSummaryFetchFailedChanged(false))
+            updateAccountSummaryFetchFailed(false)
         } catch {
-            broadcast(.accountSummaryFetchFailedChanged(true))
             logger.error(
                 "fetchAccountSummary (macOS) failed errorType=\(String(describing: Swift.type(of: error)))"
             )
+            updateAccountSummaryFetchFailed(true)
         }
         #endif
     }

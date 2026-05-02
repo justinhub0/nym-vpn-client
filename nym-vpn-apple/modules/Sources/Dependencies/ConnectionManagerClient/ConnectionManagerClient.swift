@@ -47,6 +47,7 @@ public struct ConnectionManagerClient: Sendable {
     public var lastError: @Sendable () -> (any Error)? = { nil }
     public var tunnelConnectingState: @Sendable () -> TunnelConnectingState? = { nil }
     public var connectionInfoData: @Sendable () -> ConnectionInfoData? = { nil }
+    public var connectionConfig: @Sendable () -> ConnectionConfig? = { nil }
 }
 
 extension ConnectionManagerClient: TestDependencyKey {

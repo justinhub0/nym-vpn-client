@@ -48,6 +48,7 @@ public struct AccountAndDevicesFeature {
         public var accountIdentifier: String?
         public var deviceIdentifier: String?
         @Presents var alert: NymAlertFeature.State?
+        @Presents var snackbar: NymSnackbarFeature.State?
 
         public init() {}
 
@@ -57,9 +58,10 @@ public struct AccountAndDevicesFeature {
         public init(
             accountSummary: AccountSummary?,
             accountIdentifier: String?,
-            deviceIdentifier: String?
+            deviceIdentifier: String?,
+            accountSummaryFetchFailed: Bool = false
         ) {
-            self.accountStatus = AccountStatus(from: accountSummary)
+            self.accountStatus = AccountStatus(from: accountSummary, fetchFailed: accountSummaryFetchFailed)
             self.isLinked = accountSummary?.isLinked ?? false
             self.accountIdentifier = accountIdentifier
             self.deviceIdentifier = deviceIdentifier
@@ -69,9 +71,10 @@ public struct AccountAndDevicesFeature {
         public mutating func apply(
             accountSummary: AccountSummary?,
             accountIdentifier: String?,
-            deviceIdentifier: String?
+            deviceIdentifier: String?,
+            accountSummaryFetchFailed: Bool = false
         ) {
-            self.accountStatus = AccountStatus(from: accountSummary)
+            self.accountStatus = AccountStatus(from: accountSummary, fetchFailed: accountSummaryFetchFailed)
             self.isLinked = accountSummary?.isLinked ?? false
             self.accountIdentifier = accountIdentifier
             self.deviceIdentifier = deviceIdentifier
@@ -85,12 +88,17 @@ public struct AccountAndDevicesFeature {
         case linkAccountTapped
         case logoutButtonTapped
         case renewNowTapped
+        case identifierCopied
         case alert(PresentationAction<NymAlertFeature.Action>)
+        case snackbar(PresentationAction<NymSnackbarFeature.Action>)
         case logoutConfirmed
     }
 
     @Dependency(\.dismiss)
     var dismiss
+
+    @Dependency(\.uuid)
+    var uuid
 
     public init() {}
 
@@ -103,6 +111,13 @@ public struct AccountAndDevicesFeature {
                 return .run { _ in await dismiss() }
             case .manageAccountTapped, .linkAccountTapped, .renewNowTapped:
                 return .none
+            case .identifierCopied:
+                state.snackbar = NymSnackbarFeature.State(
+                    id: uuid(),
+                    style: .confirmation,
+                    title: "settings.copiedToPasteboard".localizedString
+                )
+                return .none
             case .logoutButtonTapped:
                 state.alert = NymAlertFeature.State(
                     style: .warning,
@@ -114,12 +129,17 @@ public struct AccountAndDevicesFeature {
                 return .none
             case .alert:
                 return .none
+            case .snackbar:
+                return .none
             case .logoutConfirmed:
                 return .none
             }
         }
         .ifLet(\.$alert, action: \.alert) {
             NymAlertFeature()
+        }
+        .ifLet(\.$snackbar, action: \.snackbar) {
+            NymSnackbarFeature()
         }
     }
 }
@@ -128,8 +148,15 @@ public struct AccountAndDevicesFeature {
 
 private extension AccountStatus {
     /// Maps a raw `AccountSummary` from the credentials layer to this feature's domain model.
-    init(from summary: AccountSummary?) {
-        guard let summary else { self = .loading; return }
+    ///
+    /// `fetchFailed` promotes a missing summary to `.pendingPayment` (the legacy
+    /// "Confirming payment" UX from NYM-1156). When a real summary exists, the
+    /// summary itself is authoritative — a real `.noActivePlan` is **not** masked.
+    init(from summary: AccountSummary?, fetchFailed: Bool = false) {
+        guard let summary else {
+            self = fetchFailed ? .pendingPayment : .loading
+            return
+        }
         if summary.subscription?.status == .pending {
             self = .pendingPayment
             return

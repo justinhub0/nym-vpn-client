@@ -41,6 +41,12 @@ import TunnelStatus
     private(set) var connectionInfoData: ConnectionInfoData? {
         didSet { broadcast(.connectionInfoDataChanged(connectionInfoData)) }
     }
+    private(set) var connectionConfig: ConnectionConfig? {
+        didSet {
+            guard let connectionConfig, connectionConfig != oldValue else { return }
+            broadcast(.connectionConfigChanged(connectionConfig))
+        }
+    }
 
     private var lastAppliedConfig: ConnectionConfig?
 
@@ -77,6 +83,12 @@ import TunnelStatus
                 handle(event: event)
             }
         }
+        Task { [weak self] in
+            guard let self else { return }
+            if let initial = await grpcManager.config() {
+                await MainActor.run { self.connectionConfig = initial }
+            }
+        }
     }
 
     @MainActor private func handle(event: GRPCManagerClient.Event) {
@@ -93,6 +105,8 @@ import TunnelStatus
             tunnelConnectingState = state
         case .connectionInfoDataChanged(let data):
             connectionInfoData = data
+        case .configChanged(let config):
+            connectionConfig = config
         default:
             break
         }
@@ -119,7 +133,13 @@ import TunnelStatus
         guard forceReconnect || lastAppliedConfig != config else { return }
         lastAppliedConfig = config
         Task { [weak self] in
-            try? await self?.grpcManager.updateConfig(newConfig: config)
+            guard let self else { return }
+            do {
+                try await grpcManager.updateConfig(newConfig: config)
+                await MainActor.run { self.connectionConfig = config }
+            } catch {
+                await MainActor.run { self.lastError = error }
+            }
         }
     }
 
@@ -148,7 +168,7 @@ extension ConnectionManagerClient: DependencyKey {
             },
             resetVpnProfile: {},
             updateConnectionConfig: { config, forceReconnect in
-                MainActor.assumeIsolated {
+                Task { @MainActor in
                     ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect)
                 }
             },
@@ -161,7 +181,8 @@ extension ConnectionManagerClient: DependencyKey {
             afterDisconnectAction: { MainActor.assumeIsolated { ConnectionStateManager.shared.afterDisconnectAction } },
             lastError: { MainActor.assumeIsolated { ConnectionStateManager.shared.lastError } },
             tunnelConnectingState: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelConnectingState } },
-            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } }
+            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } },
+            connectionConfig: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionConfig } }
         )
     }
 }

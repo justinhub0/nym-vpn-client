@@ -6,7 +6,7 @@ import SignUpFeature
 public struct WelcomeFeature {
     @ObservableState
     public struct State {
-        @Presents var destination: WelcomeDestination.State?
+        @Presents public var destination: WelcomeDestination.State?
 
         public init() {}
     }

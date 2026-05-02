@@ -33,7 +33,7 @@ public struct AccountAndDevicesFeatureView: View {
                     identifierCard(
                         label: "settings.deviceId".localizedString,
                         value: id,
-                        systemImage: "iphone",
+                        systemImage: deviceSystemImage,
                         captionKey: "settings.account.deviceId"
                     )
                 }
@@ -48,6 +48,7 @@ public struct AccountAndDevicesFeatureView: View {
         .nymAlert(store: $store.scope(state: \.$alert, action: \.alert)) {
             store.send(.logoutConfirmed)
         }
+        .nymSnackbar(store: $store.scope(state: \.$snackbar, action: \.snackbar))
         .task { await store.send(.onTask).finish() }
     }
 }
@@ -121,6 +122,24 @@ public struct AccountAndDevicesFeatureView: View {
     .preferredColorScheme(.dark)
 }
 
+#Preview("Confirming payment (Dark)") {
+    NavigationStack {
+        AccountAndDevicesFeatureView(
+            store: Store(
+                initialState: {
+                    var state = AccountAndDevicesFeature.State()
+                    state.accountStatus = .pendingPayment
+                    state.isLinked = false
+                    state.accountIdentifier = "nymxyzabc123456"
+                    state.deviceIdentifier = "device-def789xyz"
+                    return state
+                }()
+            ) { AccountAndDevicesFeature() }
+        )
+    }
+    .preferredColorScheme(.dark)
+}
+
 // MARK: - Account status card
 
 private extension AccountAndDevicesFeatureView {
@@ -149,7 +168,11 @@ private extension AccountAndDevicesFeatureView {
                 NymDivider()
                     .padding(.leading, Constants.rowHorizontalPadding)
                 renewNowRow
-            case .pendingPayment, .loading:
+            case .pendingPayment:
+                NymDivider()
+                    .padding(.leading, Constants.rowHorizontalPadding)
+                confirmingPaymentBody
+            case .loading:
                 EmptyView()
             }
         }
@@ -184,7 +207,7 @@ private extension AccountAndDevicesFeatureView {
         case .loading:
             return ("requestingZkNyms".localizedString, Color.Nym.textSecondary)
         case .pendingPayment:
-            return ("confirmingPayment".localizedString, Color.Nym.textSecondary)
+            return nil
         case .noActivePlan:
             return nil
         }
@@ -195,11 +218,47 @@ private extension AccountAndDevicesFeatureView {
             Image(systemName: "xmark.circle.fill")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 36, height: 36)
+                .frame(width: Constants.AccountStatusMain.iconSize, height: Constants.AccountStatusMain.iconSize)
                 .foregroundStyle(Color.Nym.error)
+                .padding(Constants.AccountStatusMain.iconPadding)
+                .background(
+                    Color.Nym.error.opacity(Constants.AccountStatusMain.iconBackgroundOpacity),
+                    in: Circle()
+                )
+                .overlay(
+                    Circle().strokeBorder(
+                        Color.Nym.error.opacity(Constants.AccountStatusMain.iconBackgroundOpacity),
+                        lineWidth: 1
+                    )
+                )
             Text("settings.account.noActivePlan".localizedString)
                 .nymTextStyle(.bodyDefault)
                 .foregroundStyle(Color.Nym.error)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Constants.rowVerticalPadding)
+        .padding(.horizontal, Constants.rowHorizontalPadding)
+    }
+
+    var confirmingPaymentBody: some View {
+        VStack(spacing: NymSpacing.sm) {
+            Image(systemName: "ellipsis.circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: Constants.AccountStatusMain.iconSize, height: Constants.AccountStatusMain.iconSize)
+                .foregroundStyle(Color.Nym.warning)
+                .padding(Constants.AccountStatusMain.iconPadding)
+                .background(Color.Nym.warning.opacity(Constants.AccountStatusMain.iconBackgroundOpacity), in: Circle())
+                .overlay(
+                    Circle().strokeBorder(
+                        Color.Nym.error.opacity(Constants.AccountStatusMain.iconBackgroundOpacity),
+                        lineWidth: 1
+                    )
+                )
+            Text("confirmingPayment".localizedString)
+                .nymTextStyle(.bodyDefault)
+                .foregroundStyle(Color.Nym.warning)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -345,7 +404,7 @@ private extension AccountAndDevicesFeatureView {
             return nil
         case .pendingPayment:
             var result = AttributedString("confirmingPayment".localizedString)
-            result.foregroundColor = Color.Nym.textSecondary
+            result.foregroundColor = Color.Nym.warning
             return result
         case .noActivePlan:
             var result = AttributedString("noActivePlan".localizedString)
@@ -428,6 +487,7 @@ private extension AccountAndDevicesFeatureView {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button {
                             copyToClipboard(value)
+                            store.send(.identifierCopied)
                         } label: {
                             Image(systemName: "doc.on.doc")
                                 .resizable()
@@ -471,7 +531,7 @@ private extension AccountAndDevicesFeatureView {
         } label: {
             Text("settings.list.logOut".localizedString)
                 .nymTextStyle(.titleSmall)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.Nym.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: Constants.logoutButtonHeight)
                 .overlay(
@@ -507,6 +567,20 @@ private extension AccountAndDevicesFeatureView {
             static let barHeight: CGFloat = 8
             static let barCornerRadius: CGFloat = 4
         }
+
+        enum AccountStatusMain {
+            static let iconSize: CGFloat = 24
+            static let iconPadding: CGFloat = 16
+            static let iconBackgroundOpacity: Double = 0.12
+        }
+    }
+
+    var deviceSystemImage: String {
+        #if os(macOS)
+        "desktopcomputer"
+        #else
+        "iphone"
+        #endif
     }
 }
 

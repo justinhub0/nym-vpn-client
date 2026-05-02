@@ -93,6 +93,7 @@ extension GRPCManagerClient {
         case connectionRetryAttemptChanged(Int?)
         case tunnelConnectingStateChanged(TunnelConnectingState?)
         case connectionInfoDataChanged(ConnectionInfoData?)
+        case configChanged(ConnectionConfig)
         case networkNameChanged(String?)
         case daemonVersionChanged(String)
     }

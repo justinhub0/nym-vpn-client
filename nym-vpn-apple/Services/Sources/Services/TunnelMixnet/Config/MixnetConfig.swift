@@ -26,6 +26,7 @@ public struct MixnetConfig: Codable, Equatable {
     public let isStatisticsEnabled: Bool
     public let isLanBypassEnabled: Bool
     public let mixnetTuning: MixnetTuningConfig
+    public let gatewaySelectionAlgorithmConfig: ConnectionTypes.GatewaySelectionAlgorithmConfig
 
     public var name = "NymVPN Mixnet"
 #if os(iOS)
@@ -43,6 +44,7 @@ public struct MixnetConfig: Codable, Equatable {
         isLewesEnabled: Bool,
         isAdBlockingEnabled: Bool,
         isTwoHopEnabled: Bool = false,
+        gatewaySelectionAlgorithmConfig: ConnectionTypes.GatewaySelectionAlgorithmConfig = ConnectionTypes.GatewaySelectionAlgorithmConfig(),
         name: String = "NymVPN Mixnet"
     ) {
         self.entryGateway = entryGateway
@@ -58,6 +60,7 @@ public struct MixnetConfig: Codable, Equatable {
         self.isTwoHopEnabled = isTwoHopEnabled
         self.isLewesEnabled = isLewesEnabled
         self.isAdBlockingEnabled = isAdBlockingEnabled
+        self.gatewaySelectionAlgorithmConfig = gatewaySelectionAlgorithmConfig
         self.name = name
     }
 #endif
@@ -81,16 +84,49 @@ extension MixnetConfig {
             customDns: customDns,
             mixnetTraffic: mixnetTuning.mixnetTrafficConfig(),
             networkStats: nil,
-            gatewaySelectionAlgorithmConfig: GatewaySelectionAlgorithmConfig(
-                enableGeoLocation: false,
-                gatewaySelectionAlgorithm: .auto
-            ),
+            gatewaySelectionAlgorithmConfig: gatewaySelectionAlgorithmConfig.sdkValue,
             userAgent: .appUserAgent,
             tunProvider: tunProvider
         )
     }
 }
 #endif
+
+// MARK: - Codable
+extension MixnetConfig {
+    enum CodingKeys: String, CodingKey {
+#if os(iOS)
+        case configPath, dataPath, customDns
+#endif
+        case entryGateway, exitRouter, isTwoHopEnabled, isQuicEnabled, isLewesEnabled,
+             isAdBlockingEnabled, isErrorReportingEnabled, isStatisticsEnabled,
+             isLanBypassEnabled, mixnetTuning, gatewaySelectionAlgorithmConfig, name
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+#if os(iOS)
+        self.configPath = try c.decode(String.self, forKey: .configPath)
+        self.dataPath = try c.decode(String.self, forKey: .dataPath)
+        self.customDns = try c.decode([IpAddr].self, forKey: .customDns)
+#endif
+        self.entryGateway = try c.decode(EntryGateway.self, forKey: .entryGateway)
+        self.exitRouter = try c.decode(ExitRouter.self, forKey: .exitRouter)
+        self.isTwoHopEnabled = try c.decode(Bool.self, forKey: .isTwoHopEnabled)
+        self.isQuicEnabled = try c.decode(Bool.self, forKey: .isQuicEnabled)
+        self.isLewesEnabled = try c.decode(Bool.self, forKey: .isLewesEnabled)
+        self.isAdBlockingEnabled = try c.decode(Bool.self, forKey: .isAdBlockingEnabled)
+        self.isErrorReportingEnabled = try c.decode(Bool.self, forKey: .isErrorReportingEnabled)
+        self.isStatisticsEnabled = try c.decode(Bool.self, forKey: .isStatisticsEnabled)
+        self.isLanBypassEnabled = try c.decode(Bool.self, forKey: .isLanBypassEnabled)
+        self.mixnetTuning = try c.decode(MixnetTuningConfig.self, forKey: .mixnetTuning)
+        self.gatewaySelectionAlgorithmConfig = try c.decodeIfPresent(
+            ConnectionTypes.GatewaySelectionAlgorithmConfig.self,
+            forKey: .gatewaySelectionAlgorithmConfig
+        ) ?? ConnectionTypes.GatewaySelectionAlgorithmConfig()
+        self.name = try c.decodeIfPresent(String.self, forKey: .name) ?? "NymVPN Mixnet"
+    }
+}
 
 // MARK: - JSON -
 extension MixnetConfig {

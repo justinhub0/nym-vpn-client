@@ -137,7 +137,9 @@ private final class RPCTunnelObserver: TunnelEventObserver, @unchecked Sendable 
         switch event {
         case let .newState(tunnelState):
             updateTunnelStatus(with: tunnelState)
-        case .mixnetState, .configChanged, .accountState:
+        case let .configChanged(vpnServiceConfig):
+            broadcast(.configChanged(ConnectionConfig(from: vpnServiceConfig)))
+        case .mixnetState, .accountState:
             break
         }
     }
@@ -343,6 +345,16 @@ private extension RpcClientManager {
             try await updateSplitTunnelConfig(
                 oldConfig: oldConfig.splitTunnelConfig,
                 newConfig: newConfig.splitTunnelConfig
+            )
+        }
+        if oldConfig.gatewaySelectionAlgorithmConfig.algorithm != newConfig.gatewaySelectionAlgorithmConfig.algorithm {
+            try await rpcClient?.setGatewaySelectionAlgorithm(
+                gatewaySelectionAlgorithm: newConfig.gatewaySelectionAlgorithmConfig.algorithm.sdkValue
+            )
+        }
+        if oldConfig.gatewaySelectionAlgorithmConfig.enableGeoLocation != newConfig.gatewaySelectionAlgorithmConfig.enableGeoLocation {
+            try await rpcClient?.setEnableGeoLocation(
+                enableGeoLocation: newConfig.gatewaySelectionAlgorithmConfig.enableGeoLocation
             )
         }
     }

@@ -151,6 +151,8 @@ import Tunnels
     }
 
     func updateConnectionConfig(config: ConnectionConfig, forceReconnect: Bool) {
+        ConnectionStorage.shared.connectionConfig = config
+        broadcast(.connectionConfigChanged(config))
         Task { [weak self] in
             guard let self else { return }
             do {
@@ -158,14 +160,14 @@ import Tunnels
                 guard tunnelStatus == .connected || tunnelStatus == .connecting,
                       let tid = activeTunnelID,
                       let existingConfig = tunnelsManager.currentMixnetConfig(tid),
-                      newConfig.toJson() != existingConfig.toJson(),
+                      forceReconnect || newConfig.toJson() != existingConfig.toJson(),
                       !isReconnecting
                 else { return }
                 isReconnecting = true
+                defer { isReconnecting = false }
                 try await disconnectActiveTunnel()
                 await waitForTunnelStatus(.disconnected)
                 try await connectDisconnect()
-                isReconnecting = false
             } catch {
                 lastError = error
             }
@@ -232,7 +234,8 @@ import Tunnels
             isLanBypassEnabled: appSettings.isLanBypassEnabled,
             isLewesEnabled: appSettings.isLewesEnabled,
             isAdBlockingEnabled: appSettings.isAdBlockerEnabled,
-            isTwoHopEnabled: connectionType == .wireguard
+            isTwoHopEnabled: connectionType == .wireguard,
+            gatewaySelectionAlgorithmConfig: connectionConfig.gatewaySelectionAlgorithmConfig
         )
     }
 }
@@ -261,7 +264,8 @@ extension ConnectionManagerClient: @retroactive DependencyKey {
             afterDisconnectAction: { MainActor.assumeIsolated { ConnectionStateManager.shared.afterDisconnectAction } },
             lastError: { MainActor.assumeIsolated { ConnectionStateManager.shared.lastError } },
             tunnelConnectingState: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelConnectingState } },
-            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } }
+            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } },
+            connectionConfig: { MainActor.assumeIsolated { ConnectionStorage.shared.connectionConfig } }
         )
     }
 }

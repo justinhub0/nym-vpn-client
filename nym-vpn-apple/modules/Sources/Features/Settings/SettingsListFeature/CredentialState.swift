@@ -72,3 +72,14 @@ func planStatus(from accountSummary: AccountSummary?) -> PlanStatus {
         urgency: urgency
     ))
 }
+
+/// Variant that treats a persistent fetch failure as `.pendingPayment` while the
+/// summary is unknown — surfacing the legacy "Confirming payment" UX (NYM-1156).
+///
+/// Failure promotion only applies when no summary has been received. As soon as a
+/// real summary arrives, `planStatus(from:)` is authoritative — a real
+/// `.noActivePlan` is **not** masked by a stale failure flag.
+func planStatus(from accountSummary: AccountSummary?, fetchFailed: Bool) -> PlanStatus {
+    guard accountSummary == nil else { return planStatus(from: accountSummary) }
+    return fetchFailed ? .pendingPayment : .loading
+}

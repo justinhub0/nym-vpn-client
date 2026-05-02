@@ -18,6 +18,7 @@ public struct ConnectionConfig: Codable, Sendable {
     public var residentialExit: Bool
     public var mixnetTuningConfig: MixnetTuningConfig
     public var splitTunnelConfig: SplitTunnelConfig
+    public var gatewaySelectionAlgorithmConfig: GatewaySelectionAlgorithmConfig
 
 #if os(iOS)
 
@@ -44,7 +45,8 @@ public struct ConnectionConfig: Codable, Sendable {
         netstack: Bool,
         residentialExit: Bool,
         mixnetTuningConfig: MixnetTuningConfig,
-        splitTunnelConfig: SplitTunnelConfig
+        splitTunnelConfig: SplitTunnelConfig,
+        gatewaySelectionAlgorithmConfig: GatewaySelectionAlgorithmConfig = GatewaySelectionAlgorithmConfig()
     ) {
         self.entry = entry
         self.exit = exit
@@ -59,6 +61,7 @@ public struct ConnectionConfig: Codable, Sendable {
         self.residentialExit = residentialExit
         self.mixnetTuningConfig = mixnetTuningConfig
         self.splitTunnelConfig = splitTunnelConfig
+        self.gatewaySelectionAlgorithmConfig = gatewaySelectionAlgorithmConfig
     }
 
 #if os(iOS)
@@ -78,6 +81,7 @@ public struct ConnectionConfig: Codable, Sendable {
         self.mixnetTuningConfig = MixnetTuningConfig(from: config.mixnetTraffic)
         self.enableAdBlocking = config.enableAdBlocking
         self.splitTunnelConfig = SplitTunnelConfig(from: config.splitTunnel)
+        self.gatewaySelectionAlgorithmConfig = GatewaySelectionAlgorithmConfig(from: config.gatewaySelectionAlgorithmConfig)
     }
 #endif
 }
@@ -157,7 +161,37 @@ extension ConnectionConfig: Equatable {
         lhs.enableLewes == rhs.enableLewes &&
         lhs.residentialExit == rhs.residentialExit &&
         lhs.mixnetTuningConfig == rhs.mixnetTuningConfig &&
-        lhs.splitTunnelConfig == rhs.splitTunnelConfig
+        lhs.splitTunnelConfig == rhs.splitTunnelConfig &&
+        lhs.gatewaySelectionAlgorithmConfig == rhs.gatewaySelectionAlgorithmConfig
+    }
+}
+
+extension ConnectionConfig {
+    enum CodingKeys: String, CodingKey {
+        case entry, exit, dns, allowLan, disableIpv6, enableTwoHop, enableBridges,
+             enableLewes, enableAdBlocking, netstack, residentialExit,
+             mixnetTuningConfig, splitTunnelConfig, gatewaySelectionAlgorithmConfig
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.entry = try container.decode(EntryGateway.self, forKey: .entry)
+        self.exit = try container.decode(ExitRouter.self, forKey: .exit)
+        self.dns = try container.decodeIfPresent([String].self, forKey: .dns)
+        self.allowLan = try container.decode(Bool.self, forKey: .allowLan)
+        self.disableIpv6 = try container.decode(Bool.self, forKey: .disableIpv6)
+        self.enableTwoHop = try container.decode(Bool.self, forKey: .enableTwoHop)
+        self.enableBridges = try container.decode(Bool.self, forKey: .enableBridges)
+        self.enableLewes = try container.decode(Bool.self, forKey: .enableLewes)
+        self.enableAdBlocking = try container.decode(Bool.self, forKey: .enableAdBlocking)
+        self.netstack = try container.decode(Bool.self, forKey: .netstack)
+        self.residentialExit = try container.decode(Bool.self, forKey: .residentialExit)
+        self.mixnetTuningConfig = try container.decode(MixnetTuningConfig.self, forKey: .mixnetTuningConfig)
+        self.splitTunnelConfig = try container.decode(SplitTunnelConfig.self, forKey: .splitTunnelConfig)
+        self.gatewaySelectionAlgorithmConfig = try container.decodeIfPresent(
+            GatewaySelectionAlgorithmConfig.self,
+            forKey: .gatewaySelectionAlgorithmConfig
+        ) ?? GatewaySelectionAlgorithmConfig()
     }
 }
 

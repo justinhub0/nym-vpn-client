@@ -1,25 +1,56 @@
 import Components
 import ComposableArchitecture
+import PassphraseSignInFeature
 import SwiftUI
 
 public struct SignUpFeatureView: View {
-    let store: StoreOf<SignUpFeature>
+    @Bindable var store: StoreOf<SignUpFeature>
+    @State private var cardHeight: CGFloat?
 
     public init(store: StoreOf<SignUpFeature>) {
         self.store = store
     }
 
     public var body: some View {
-        VStack(spacing: NymSpacing.section) {
-            header
-            heading
-            subtitle
-            buttons
-            socialsFootnote
+        ZStack(alignment: .top) {
+            if !showsCardSwap {
+                signUpRoot
+                    .fixedSize(horizontal: false, vertical: true)
+                    .trackHeight { cardHeight = $0 }
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .leading).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
+            }
+            if let passphraseStore = store.scope(
+                state: \.destination?.passphraseSignIn,
+                action: \.destination.passphraseSignIn
+            ) {
+                PassphraseSignInFeatureView(store: passphraseStore)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .trackHeight { cardHeight = $0 }
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .trailing).combined(with: .opacity)
+                    ))
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, NymSpacing.default)
-        .padding(.vertical, NymSpacing.section)
+        .frame(height: cardHeight)
+        .animation(.easeInOut(duration: 0.3), value: showsCardSwap)
+        .clipped()
+    }
+
+    /// True when an in-card destination (currently only `.passphraseSignIn`)
+    /// is being shown. The iOS-only `.generatePassphrase` and
+    /// `.processingAccount` destinations are presented as full-screen
+    /// overlays at `AppFeatureView` level and are intentionally not part of
+    /// the in-card swap.
+    private var showsCardSwap: Bool {
+        if case .passphraseSignIn = store.destination {
+            return true
+        }
+        return false
     }
 }
 
@@ -37,6 +68,18 @@ public struct SignUpFeatureView: View {
 // MARK: - View helpers
 
 private extension SignUpFeatureView {
+    var signUpRoot: some View {
+        VStack(spacing: NymSpacing.section) {
+            header
+            heading
+            subtitle
+            buttons
+            socialsFootnote
+        }
+        .padding(.horizontal, NymSpacing.default)
+        .padding(.vertical, NymSpacing.section)
+    }
+
     var header: some View {
         ZStack {
             GenericImage(imageName: "logoText")
@@ -93,5 +136,23 @@ private extension SignUpFeatureView {
             .nymTextStyle(.bodySmall)
             .foregroundStyle(Color.Nym.textSecondary)
             .multilineTextAlignment(.center)
+    }
+}
+
+// MARK: - trackHeight helper
+
+private extension View {
+    /// Reports the view's rendered height via `action` whenever it changes,
+    /// using a background GeometryReader. Height changes are reported
+    /// without their own animation transaction so the caller's enclosing
+    /// `.animation(value:)` modifier drives the transition cleanly.
+    func trackHeight(action: @escaping (CGFloat) -> Void) -> some View {
+        background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { action(geo.size.height) }
+                    .onChange(of: geo.size.height) { _, newHeight in action(newHeight) }
+            }
+        )
     }
 }
