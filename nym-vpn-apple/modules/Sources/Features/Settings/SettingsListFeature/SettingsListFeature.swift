@@ -12,6 +12,7 @@ public struct SettingsListFeature {
     @ObservableState
     public struct State: Equatable {
         var accountSummaryFetchFailed: Bool = false
+        @Presents var alert: NymAlertFeature.State?
         var appVersion: String
         var credentialState: CredentialState = .signedOut
         var daemonVersion: String?
@@ -63,15 +64,17 @@ public struct SettingsListFeature {
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
         case accountAndDevicesRowTapped
+        case accountSummaryChanged(AccountSummary?)
+        case accountSummaryFetchFailedChanged(Bool)
+        case alert(PresentationAction<NymAlertFeature.Action>)
         case antiCensorshipRowTapped
         case appShortcutsRowTapped
         case appVersionTripleTapped
         case credentialStatusChanged(Bool)
-        case accountSummaryChanged(AccountSummary?)
-        case accountSummaryFetchFailedChanged(Bool)
         case daemonVersionChanged(String)
         case isSantaClausLoaded(Bool)
         case legalRowTapped
+        case logoutConfirmed
         case logOutRowTapped
         case logsAndDataRowTapped
         case notificationsRowTapped
@@ -92,110 +95,135 @@ public struct SettingsListFeature {
     @Dependency(\.grpcManager)
     var grpcManager
 #endif
+    @Dependency(\.uuid)
+    var uuid
 
     public init() {}
 
     public var body: some ReducerOf<Self> {
-        BindingReducer()
-        Reduce { state, action in
-            switch action {
-            case .binding:
-                return .none
-            case .onTask:
-                state.appVersion = configurationManager.appVersion()
-                state.isSantaClaus = configurationManager.isSantaClaus()
-                return .run { send in
-                    let isImported = await MainActor.run { credentialsManager.isValidCredentialImported() }
-                    await send(.credentialStatusChanged(isImported))
-                    if isImported {
-                        let summary = await MainActor.run { credentialsManager.accountSummary() }
-                        await send(.accountSummaryChanged(summary))
-                    }
-                    let fetchFailed = await MainActor.run { credentialsManager.accountSummaryFetchFailed() }
-                    await send(.accountSummaryFetchFailedChanged(fetchFailed))
+        // swiftlint:disable:next closure_body_length
+        CombineReducers {
+            BindingReducer()
+            // swiftlint:disable:next closure_body_length
+            Reduce { state, action in
+                switch action {
+                case .binding:
+                    return .none
+                case .alert:
+                    return .none
+                case .onTask:
+                    state.appVersion = configurationManager.appVersion()
+                    state.isSantaClaus = configurationManager.isSantaClaus()
+                    // swiftlint:disable:next closure_body_length
+                    return .run { send in
+                        let isImported = await MainActor.run { credentialsManager.isValidCredentialImported() }
+                        await send(.credentialStatusChanged(isImported))
+                        if isImported {
+                            let summary = await MainActor.run { credentialsManager.accountSummary() }
+                            await send(.accountSummaryChanged(summary))
+                        }
+                        let fetchFailed = await MainActor.run { credentialsManager.accountSummaryFetchFailed() }
+                        await send(.accountSummaryFetchFailedChanged(fetchFailed))
 #if os(macOS)
-                    try? await grpcManager.version()
+                        try? await grpcManager.version()
 #endif
-                    await withTaskGroup(of: Void.self) { group in
-                        group.addTask {
-                            for await event in credentialsManager.observe() {
-                                switch event {
-                                case .isCredentialImportedChanged(let imported):
-                                    await send(.credentialStatusChanged(imported))
-                                case .accountSummaryChanged(let summary):
-                                    await send(.accountSummaryChanged(summary))
-                                case .accountSummaryFetchFailedChanged(let failed):
-                                    await send(.accountSummaryFetchFailedChanged(failed))
-                                default:
-                                    break
+                        await withTaskGroup(of: Void.self) { group in
+                            group.addTask {
+                                for await event in credentialsManager.observe() {
+                                    switch event {
+                                    case .isCredentialImportedChanged(let imported):
+                                        await send(.credentialStatusChanged(imported))
+                                    case .accountSummaryChanged(let summary):
+                                        await send(.accountSummaryChanged(summary))
+                                    case .accountSummaryFetchFailedChanged(let failed):
+                                        await send(.accountSummaryFetchFailedChanged(failed))
+                                    default:
+                                        break
+                                    }
                                 }
                             }
-                        }
 #if os(macOS)
-                        group.addTask {
-                            for await event in grpcManager.observe() {
-                                switch event {
-                                case .daemonVersionChanged(let version):
-                                    await send(.daemonVersionChanged(version))
-                                default:
-                                    break
+                            group.addTask {
+                                for await event in grpcManager.observe() {
+                                    switch event {
+                                    case .daemonVersionChanged(let version):
+                                        await send(.daemonVersionChanged(version))
+                                    default:
+                                        break
+                                    }
                                 }
                             }
-                        }
 #endif
+                        }
                     }
+                case .credentialStatusChanged(let isImported):
+                    state.isCredentialImported = isImported
+                    if !isImported {
+                        state.summaryPlanStatus = nil
+                        state.accountSummaryFetchFailed = false
+                    }
+                    state.credentialState = Self.deriveCredentialState(
+                        isImported: state.isCredentialImported,
+                        summaryPlanStatus: state.summaryPlanStatus,
+                        fetchFailed: state.accountSummaryFetchFailed
+                    )
+                    return .none
+                case .accountSummaryChanged(let summary):
+                    state.summaryPlanStatus = summary.map { planStatus(from: $0) }
+                    state.credentialState = Self.deriveCredentialState(
+                        isImported: state.isCredentialImported,
+                        summaryPlanStatus: state.summaryPlanStatus,
+                        fetchFailed: state.accountSummaryFetchFailed
+                    )
+                    return .none
+                case .accountSummaryFetchFailedChanged(let failed):
+                    state.accountSummaryFetchFailed = failed
+                    state.credentialState = Self.deriveCredentialState(
+                        isImported: state.isCredentialImported,
+                        summaryPlanStatus: state.summaryPlanStatus,
+                        fetchFailed: state.accountSummaryFetchFailed
+                    )
+                    return .none
+                case .appVersionTripleTapped:
+                    return .none
+                case .daemonVersionChanged(let version):
+                    state.daemonVersion = version
+                    return .none
+                case let .isSantaClausLoaded(isSantaClaus):
+                    state.isSantaClaus = isSantaClaus
+                    return .none
+                case .logOutRowTapped:
+                    state.alert = NymAlertFeature.State(
+                        id: uuid(),
+                        style: .warning,
+                        title: "settings.logoutTitle".localizedString,
+                        message: "settings.logoutSubtitle".localizedString,
+                        cancelTitle: "cancel".localizedString,
+                        confirmTitle: "settings.logout".localizedString
+                    )
+                    return .none
+                case .logoutConfirmed:
+                    return .run { _ in
+                        try await credentialsManager.removeCredential()
+                    }
+                case .accountAndDevicesRowTapped,
+                     .antiCensorshipRowTapped,
+                     .appShortcutsRowTapped,
+                     .legalRowTapped,
+                     .logsAndDataRowTapped,
+                     .notificationsRowTapped,
+                     .passphraseRowTapped,
+                     .powerManagementRowTapped,
+                     .quitNymVPNTapped,
+                     .renewNowTapped,
+                     .splitTunnelingRowTapped,
+                     .supportAndFeedbackRowTapped:
+                    return .none
                 }
-            case .credentialStatusChanged(let isImported):
-                state.isCredentialImported = isImported
-                if !isImported {
-                    state.summaryPlanStatus = nil
-                    state.accountSummaryFetchFailed = false
-                }
-                state.credentialState = Self.deriveCredentialState(
-                    isImported: state.isCredentialImported,
-                    summaryPlanStatus: state.summaryPlanStatus,
-                    fetchFailed: state.accountSummaryFetchFailed
-                )
-                return .none
-            case .accountSummaryChanged(let summary):
-                state.summaryPlanStatus = summary.map { planStatus(from: $0) }
-                state.credentialState = Self.deriveCredentialState(
-                    isImported: state.isCredentialImported,
-                    summaryPlanStatus: state.summaryPlanStatus,
-                    fetchFailed: state.accountSummaryFetchFailed
-                )
-                return .none
-            case .accountSummaryFetchFailedChanged(let failed):
-                state.accountSummaryFetchFailed = failed
-                state.credentialState = Self.deriveCredentialState(
-                    isImported: state.isCredentialImported,
-                    summaryPlanStatus: state.summaryPlanStatus,
-                    fetchFailed: state.accountSummaryFetchFailed
-                )
-                return .none
-            case .appVersionTripleTapped:
-                return .none
-            case .daemonVersionChanged(let version):
-                state.daemonVersion = version
-                return .none
-            case let .isSantaClausLoaded(isSantaClaus):
-                state.isSantaClaus = isSantaClaus
-                return .none
-            case .accountAndDevicesRowTapped,
-                 .antiCensorshipRowTapped,
-                 .appShortcutsRowTapped,
-                 .legalRowTapped,
-                 .logOutRowTapped,
-                 .logsAndDataRowTapped,
-                 .notificationsRowTapped,
-                 .passphraseRowTapped,
-                 .powerManagementRowTapped,
-                 .quitNymVPNTapped,
-                 .renewNowTapped,
-                 .splitTunnelingRowTapped,
-                 .supportAndFeedbackRowTapped:
-                return .none
             }
+        }
+        .ifLet(\.$alert, action: \.alert) {
+            NymAlertFeature()
         }
     }
 

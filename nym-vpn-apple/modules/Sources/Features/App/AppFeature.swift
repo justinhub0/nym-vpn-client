@@ -95,7 +95,15 @@ public struct AppFeature {
                         : .welcome(WelcomeFeature.State())
                     return .none
                 }
-                guard imported, state.drawerContent?.is(\.welcome) == true else { return .none }
+                if !imported {
+                    state.path = StackState()
+                    state.pendingDrawerContent = nil
+                    if state.drawerContent?.is(\.welcome) == false {
+                        state.drawerContent = .welcome(WelcomeFeature.State())
+                    }
+                    return .none
+                }
+                guard state.drawerContent?.is(\.welcome) == true else { return .none }
                 state.drawerContent = .oneClick(OneClickFeature.State())
                 return .none
             case .accountSummaryChanged(let summary):

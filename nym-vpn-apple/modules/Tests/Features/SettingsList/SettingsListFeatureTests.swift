@@ -1,3 +1,4 @@
+import Components
 import ComposableArchitecture
 import ConnectionTypes
 import Foundation
@@ -106,6 +107,58 @@ struct SettingsListFeatureTests {
             $0.accountSummaryFetchFailed = false
             $0.credentialState = .signedOut
         }
+    }
+    @Test("logOutRowTapped presents confirmation alert")
+    func logOutRowTappedPresentsAlert() async {
+        let store = TestStore(initialState: SettingsListFeature.State()) {
+            SettingsListFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+        }
+
+        await store.send(.logOutRowTapped) {
+            $0.alert = NymAlertFeature.State(
+                id: UUID(0),
+                style: .warning,
+                title: "settings.logoutTitle".localizedString,
+                message: "settings.logoutSubtitle".localizedString,
+                cancelTitle: "cancel".localizedString,
+                confirmTitle: "settings.logout".localizedString
+            )
+        }
+    }
+
+    @Test("alert dismiss clears the alert")
+    func alertDismissClearsAlert() async {
+        var initialState = SettingsListFeature.State()
+        initialState.alert = NymAlertFeature.State(
+            id: UUID(0),
+            style: .warning,
+            title: "settings.logoutTitle".localizedString,
+            message: "settings.logoutSubtitle".localizedString,
+            cancelTitle: "cancel".localizedString,
+            confirmTitle: "settings.logout".localizedString
+        )
+        let store = TestStore(initialState: initialState) {
+            SettingsListFeature()
+        }
+
+        await store.send(.alert(.dismiss)) {
+            $0.alert = nil
+        }
+    }
+
+    @Test("logoutConfirmed calls removeCredential")
+    func logoutConfirmedCallsRemoveCredential() async {
+        var removedCredential = false
+        let store = TestStore(initialState: SettingsListFeature.State()) {
+            SettingsListFeature()
+        } withDependencies: {
+            $0.credentialsManager.removeCredential = { removedCredential = true }
+        }
+
+        await store.send(.logoutConfirmed)
+        #expect(removedCredential)
     }
 }
 

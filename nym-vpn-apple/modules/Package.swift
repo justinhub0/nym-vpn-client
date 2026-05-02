@@ -468,6 +468,7 @@ let features: [(Product, Target)] = [
             name: "AccountAndDevicesFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "CredentialsManagerClient"),
                 connectionTypes.1,
                 tca.1
             ],

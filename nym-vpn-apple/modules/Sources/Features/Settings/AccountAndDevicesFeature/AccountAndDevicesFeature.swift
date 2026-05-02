@@ -1,6 +1,7 @@
 import Components
 import ComposableArchitecture
 import ConnectionTypes
+import CredentialsManagerClient
 import Foundation
 
 // MARK: - Domain models
@@ -94,9 +95,10 @@ public struct AccountAndDevicesFeature {
         case logoutConfirmed
     }
 
+    @Dependency(\.credentialsManager)
+    var credentialsManager
     @Dependency(\.dismiss)
     var dismiss
-
     @Dependency(\.uuid)
     var uuid
 
@@ -129,12 +131,12 @@ public struct AccountAndDevicesFeature {
                 return .none
             case .alert:
                 return .none
-            case .snackbar:
-                return .none
+            case .snackbar:                return .none
             case .logoutConfirmed:
-                return .none
-            }
-        }
+                return .run { _ in
+                    try await credentialsManager.removeCredential()
+                }
+            }        }
         .ifLet(\.$alert, action: \.alert) {
             NymAlertFeature()
         }

@@ -138,6 +138,18 @@ struct AccountAndDevicesFeatureTests {
         #expect(state.snackbar?.id == UUID(0))
         #expect(state.snackbar?.title == "settings.copiedToPasteboard".localizedString)
     }
+    @Test("logoutConfirmed calls removeCredential")
+    func logoutConfirmedCallsRemoveCredential() async {
+        var removedCredential = false
+        let store = TestStore(initialState: AccountAndDevicesFeature.State()) {
+            AccountAndDevicesFeature()
+        } withDependencies: {
+            $0.credentialsManager.removeCredential = { removedCredential = true }
+        }
+
+        await store.send(.logoutConfirmed)
+        #expect(removedCredential)
+    }
 }
 
 // MARK: - Test factory

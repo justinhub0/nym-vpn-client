@@ -33,6 +33,9 @@ public struct SettingsListFeatureView: View {
         .scrollIndicators(.never)
         .background(Color.Nym.background.ignoresSafeArea())
         .navigationTitle("settings.list.title".localizedString)
+        .nymAlert(store: $store.scope(state: \.$alert, action: \.alert)) {
+            store.send(.logoutConfirmed)
+        }
         .task { await store.send(.onTask).finish() }
     }
 }
