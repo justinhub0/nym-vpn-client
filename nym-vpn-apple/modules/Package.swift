@@ -361,7 +361,12 @@ let features: [(Product, Target)] = [
             name: "OneClickFeature",
             dependencies: [
                 .target(name: "Components"),
-                tca.1
+                .target(name: "ConnectionManagerClient"),
+                .target(name: "GatewayManagerClient"),
+                tca.1,
+                sharing.1,
+                connectionTypes.1,
+                tunnelStatus.1
             ],
             path: "Sources/Features/OneClick"
         )
@@ -383,6 +388,7 @@ let features: [(Product, Target)] = [
                 .target(name: "MessagesManagerClient"),
                 .target(name: "NotificationsClient"),
                 .target(name: "OneClickFeature"),
+                .target(name: "SantasFeature"),
                 .target(name: "SentryClient"),
                 .target(name: "SettingsListFeature"),
                 .target(name: "WelcomeFeature"),
@@ -399,7 +405,9 @@ let features: [(Product, Target)] = [
             name: "SettingsListFeature",
             dependencies: [
                 .target(name: "Components"),
+                .target(name: "ConfigurationManagerClient"),
                 .target(name: "CredentialsManagerClient"),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
                 connectionTypes.1,
                 tca.1
             ],
@@ -416,6 +424,23 @@ let features: [(Product, Target)] = [
                 tca.1
             ],
             path: "Sources/Features/Settings/AccountAndDevicesFeature"
+        )
+    ),
+    (
+        .library(name: "SantasFeature", targets: ["SantasFeature"]),
+        .target(
+            name: "SantasFeature",
+            dependencies: [
+                tca.1,
+                sharing.1,
+                .target(name: "AppSettingsCore"),
+                .target(name: "Components"),
+                .target(name: "ConfigurationManagerClient"),
+                .target(name: "GRPCManagerClient", condition: .when(platforms: [.macOS])),
+                appVersionProvider.1,
+                .product(name: "NymLogger", package: "ServicesMutual")
+            ],
+            path: "Sources/Features/Settings/SantasFeature"
         )
     )
 ]
@@ -437,5 +462,18 @@ let package = Package(
         libraries.map(\.1)
         + dependencies.map(\.1)
         + persistence.map(\.1)
-        + features.map(\.1),
+        + features.map(\.1)
+        + [
+            .testTarget(
+                name: "OneClickFeatureTests",
+                dependencies: [
+                    "OneClickFeature",
+                    tca.1,
+                    sharing.1,
+                    connectionTypes.1,
+                    tunnelStatus.1
+                ],
+                path: "Tests/Features/OneClick"
+            )
+        ],
 )

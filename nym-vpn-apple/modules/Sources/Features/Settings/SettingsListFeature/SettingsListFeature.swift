@@ -1,7 +1,11 @@
 import ComposableArchitecture
 import Components
+import ConfigurationManagerClient
 import ConnectionTypes
 import CredentialsManagerClient
+#if os(macOS)
+import GRPCManagerClient
+#endif
 
 @Reducer
 public struct SettingsListFeature {
@@ -11,6 +15,7 @@ public struct SettingsListFeature {
         var credentialState: CredentialState = .signedOut
         var daemonVersion: String?
         var isAirportingEnabled: Bool
+        var isSantaClaus: Bool = false
         var isAppInSystemTrayEnabled: Bool
         var isIPv6SupportEnabled: Bool
         var isKillSwitchEnabled: Bool
@@ -55,8 +60,11 @@ public struct SettingsListFeature {
         case accountAndDevicesRowTapped
         case antiCensorshipRowTapped
         case appShortcutsRowTapped
+        case appVersionTripleTapped
         case credentialStatusChanged(Bool)
         case accountSummaryChanged(AccountSummary?)
+        case daemonVersionChanged(String)
+        case isSantaClausLoaded(Bool)
         case legalRowTapped
         case logOutRowTapped
         case logsAndDataRowTapped
@@ -70,8 +78,14 @@ public struct SettingsListFeature {
         case supportAndFeedbackRowTapped
     }
 
+    @Dependency(\.configurationManager)
+    var configurationManager
     @Dependency(\.credentialsManager)
     var credentialsManager
+#if os(macOS)
+    @Dependency(\.grpcManager)
+    var grpcManager
+#endif
 
     public init() {}
 
@@ -82,6 +96,8 @@ public struct SettingsListFeature {
             case .binding:
                 return .none
             case .onTask:
+                state.appVersion = configurationManager.appVersion()
+                state.isSantaClaus = configurationManager.isSantaClaus()
                 return .run { send in
                     let isImported = await MainActor.run { credentialsManager.isValidCredentialImported() }
                     await send(.credentialStatusChanged(isImported))
@@ -89,15 +105,34 @@ public struct SettingsListFeature {
                         let summary = await MainActor.run { credentialsManager.accountSummary() }
                         await send(.accountSummaryChanged(summary))
                     }
-                    for await event in credentialsManager.observe() {
-                        switch event {
-                        case .isCredentialImportedChanged(let imported):
-                            await send(.credentialStatusChanged(imported))
-                        case .accountSummaryChanged(let summary):
-                            await send(.accountSummaryChanged(summary))
-                        default:
-                            break
+#if os(macOS)
+                    try? await grpcManager.version()
+#endif
+                    await withTaskGroup(of: Void.self) { group in
+                        group.addTask {
+                            for await event in credentialsManager.observe() {
+                                switch event {
+                                case .isCredentialImportedChanged(let imported):
+                                    await send(.credentialStatusChanged(imported))
+                                case .accountSummaryChanged(let summary):
+                                    await send(.accountSummaryChanged(summary))
+                                default:
+                                    break
+                                }
+                            }
                         }
+#if os(macOS)
+                        group.addTask {
+                            for await event in grpcManager.observe() {
+                                switch event {
+                                case .daemonVersionChanged(let version):
+                                    await send(.daemonVersionChanged(version))
+                                default:
+                                    break
+                                }
+                            }
+                        }
+#endif
                     }
                 }
             case .credentialStatusChanged(let isImported):
@@ -114,6 +149,14 @@ public struct SettingsListFeature {
                 if case .signedIn = state.credentialState {
                     state.credentialState = .signedIn(planStatus(from: summary))
                 }
+                return .none
+            case .appVersionTripleTapped:
+                return .none
+            case .daemonVersionChanged(let version):
+                state.daemonVersion = version
+                return .none
+            case let .isSantaClausLoaded(isSantaClaus):
+                state.isSantaClaus = isSantaClaus
                 return .none
             case .accountAndDevicesRowTapped,
                  .antiCensorshipRowTapped,
