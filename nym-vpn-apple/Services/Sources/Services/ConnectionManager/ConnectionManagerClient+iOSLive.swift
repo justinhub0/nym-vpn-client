@@ -19,6 +19,7 @@ import Tunnels
     private var continuations: [UUID: AsyncStream<ConnectionManagerClient.Event>.Continuation] = [:]
     private var cancellables = Set<AnyCancellable>()
     private var setupDone = false
+    private var setupTask: Task<Void, Never>?
 
     @Dependency(\.tunnelsManager) private var tunnelsManager
 
@@ -81,13 +82,16 @@ import Tunnels
 
     // MARK: - Lifecycle
 
-    func setup() async {
+    func setup() {
         guard !setupDone else { return }
         setupDone = true
 
-        for await event in tunnelsManager.observe() {
-            guard !Task.isCancelled else { break }
-            handle(tunnelEvent: event)
+        setupTask = Task { [weak self] in
+            guard let self else { return }
+            for await event in tunnelsManager.observe() {
+                guard !Task.isCancelled else { break }
+                handle(tunnelEvent: event)
+            }
         }
     }
 
@@ -250,23 +254,47 @@ extension ConnectionManagerClient: @retroactive DependencyKey {
             connectDisconnect: { try await ConnectionStateManager.shared.connectDisconnect() },
             disconnectBeforeLogout: {
                 await ConnectionStateManager.shared.disconnectAndWaitForDisconnected()
-                MainActor.assumeIsolated { ConnectionStateManager.shared.resetVpnProfile() }
+                await MainActor.run { ConnectionStateManager.shared.resetVpnProfile() }
             },
             disconnectAndWaitForDisconnected: { await ConnectionStateManager.shared.disconnectAndWaitForDisconnected() },
-            resetVpnProfile: { MainActor.assumeIsolated { ConnectionStateManager.shared.resetVpnProfile() } },
-            updateConnectionConfig: { config, forceReconnect in
-                MainActor.assumeIsolated { ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect) }
+            resetVpnProfile: {
+                Task { @MainActor in ConnectionStateManager.shared.resetVpnProfile() }
             },
-            tunnelStatus: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelStatus } },
-            isTunnelManagerLoaded: { MainActor.assumeIsolated { ConnectionStateManager.shared.isTunnelManagerLoaded } },
-            connectedDate: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectedDate } },
-            connectionRetryAttempt: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionRetryAttempt } },
-            afterDisconnectAction: { MainActor.assumeIsolated { ConnectionStateManager.shared.afterDisconnectAction } },
-            lastError: { MainActor.assumeIsolated { ConnectionStateManager.shared.lastError } },
-            tunnelConnectingState: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelConnectingState } },
-            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } },
-            connectionConfig: { MainActor.assumeIsolated { ConnectionStorage.shared.connectionConfig } }
+            updateConnectionConfig: { config, forceReconnect in
+                Task { @MainActor in
+                    ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect)
+                }
+            },
+            tunnelStatus: { mainSync { ConnectionStateManager.shared.tunnelStatus } },
+            isTunnelManagerLoaded: { mainSync { ConnectionStateManager.shared.isTunnelManagerLoaded } },
+            connectedDate: { mainSync { ConnectionStateManager.shared.connectedDate } },
+            connectionRetryAttempt: { mainSync { ConnectionStateManager.shared.connectionRetryAttempt } },
+            afterDisconnectAction: { mainSync { ConnectionStateManager.shared.afterDisconnectAction } },
+            lastError: { mainSync { ConnectionStateManager.shared.lastError } },
+            tunnelConnectingState: { mainSync { ConnectionStateManager.shared.tunnelConnectingState } },
+            connectionInfoData: { mainSync { ConnectionStateManager.shared.connectionInfoData } },
+            connectionConfig: { mainSync { ConnectionStorage.shared.connectionConfig } }
         )
+    }
+}
+
+// MARK: - Main-thread synchronous read helper
+
+/// Synchronously reads MainActor-isolated state from any thread.
+///
+/// `MainActor.assumeIsolated` traps when called off the main thread (it runs a
+/// `dispatch_assert_queue` precondition). TCA `.run` effects execute on Swift
+/// Concurrency cooperative-pool threads, so any liveValue accessor that bridges
+/// from a `@Sendable` sync closure into MainActor state must be safe from any
+/// thread. This helper takes the fast path when already on main, and otherwise
+/// hops via `DispatchQueue.main.sync`. That hop is safe here because effects
+/// never block the main thread while these accessors run.
+@inline(__always)
+private func mainSync<T>(_ work: @MainActor () -> T) -> T {
+    if Thread.isMainThread {
+        return MainActor.assumeIsolated(work)
+    } else {
+        return DispatchQueue.main.sync { MainActor.assumeIsolated(work) }
     }
 }
 #endif

@@ -172,18 +172,38 @@ extension ConnectionManagerClient: DependencyKey {
                     ConnectionStateManager.shared.updateConnectionConfig(config: config, forceReconnect: forceReconnect)
                 }
             },
-            tunnelStatus: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelStatus } },
+            tunnelStatus: { mainSync { ConnectionStateManager.shared.tunnelStatus } },
             isTunnelManagerLoaded: { .success(()) },
-            connectedDate: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectedDate } },
+            connectedDate: { mainSync { ConnectionStateManager.shared.connectedDate } },
             connectionRetryAttempt: {
-                MainActor.assumeIsolated { ConnectionStateManager.shared.connectionRetryAttempt }
+                mainSync { ConnectionStateManager.shared.connectionRetryAttempt }
             },
-            afterDisconnectAction: { MainActor.assumeIsolated { ConnectionStateManager.shared.afterDisconnectAction } },
-            lastError: { MainActor.assumeIsolated { ConnectionStateManager.shared.lastError } },
-            tunnelConnectingState: { MainActor.assumeIsolated { ConnectionStateManager.shared.tunnelConnectingState } },
-            connectionInfoData: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionInfoData } },
-            connectionConfig: { MainActor.assumeIsolated { ConnectionStateManager.shared.connectionConfig } }
+            afterDisconnectAction: { mainSync { ConnectionStateManager.shared.afterDisconnectAction } },
+            lastError: { mainSync { ConnectionStateManager.shared.lastError } },
+            tunnelConnectingState: { mainSync { ConnectionStateManager.shared.tunnelConnectingState } },
+            connectionInfoData: { mainSync { ConnectionStateManager.shared.connectionInfoData } },
+            connectionConfig: { mainSync { ConnectionStateManager.shared.connectionConfig } }
         )
+    }
+}
+
+// MARK: - Main-thread synchronous read helper
+
+/// Synchronously reads MainActor-isolated state from any thread.
+///
+/// `MainActor.assumeIsolated` traps when called off the main thread (it runs a
+/// `dispatch_assert_queue` precondition). TCA `.run` effects execute on Swift
+/// Concurrency cooperative-pool threads, so any liveValue accessor that bridges
+/// from a `@Sendable` sync closure into MainActor state must be safe from any
+/// thread. This helper takes the fast path when already on main, and otherwise
+/// hops via `DispatchQueue.main.sync`. That hop is safe here because effects
+/// never block the main thread while these accessors run.
+@inline(__always)
+private func mainSync<T>(_ work: @MainActor () -> T) -> T {
+    if Thread.isMainThread {
+        return MainActor.assumeIsolated(work)
+    } else {
+        return DispatchQueue.main.sync { MainActor.assumeIsolated(work) }
     }
 }
 #endif
