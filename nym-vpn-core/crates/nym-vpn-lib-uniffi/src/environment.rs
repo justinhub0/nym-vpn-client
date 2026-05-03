@@ -24,20 +24,16 @@ impl NymEnvironment {
         // To bridge with old code, export to environment. New code should not rely on this.
         self.network.export_to_env();
     }
-}
 
-#[uniffi::export(async_runtime = "tokio")]
-impl NymEnvironment {
-    /// Fetches the network environment details from the network name
-    #[uniffi::constructor]
-    pub async fn new_with_cache_dir(
+    async fn fetch_environment(
         cache_dir: PathBuf,
-        network_name: &str,
+        network_name: String,
         user_agent: UserAgent,
     ) -> Result<Self, VpnError> {
-        let mut network_cache = NetworkCache::new(cache_dir, network_name, Some(user_agent.into()))
-            .await
-            .map_err(VpnError::internal)?;
+        let mut network_cache =
+            NetworkCache::new(cache_dir, &network_name, Some(user_agent.into()))
+                .await
+                .map_err(VpnError::internal)?;
 
         let network = if let Ok(network) = network_cache.network() {
             network
@@ -52,6 +48,66 @@ impl NymEnvironment {
         };
 
         Ok(Self { network })
+    }
+}
+
+#[uniffi::export(async_runtime = "tokio")]
+impl NymEnvironment {
+    /// Fetches the network environment details from the network name.
+    ///
+    /// On iOS, the heavy network-discovery fetch is driven on a dedicated
+    /// `std::thread` with an explicitly larger (4 MiB) stack. The deep async
+    /// state machine of `reqwest → hickory-proto → tokio-rustls → rustls →
+    /// ring` overflows the ~512 KiB stack of an iOS Swift Concurrency
+    /// cooperative thread when polled inline through `async_compat::Compat`
+    /// (which is what `#[uniffi::export(async_runtime = "tokio")]` wraps the
+    /// future in). The work is driven via `crate::TOKIO_RUNTIME.block_on(...)`
+    /// so any runtime-bound singletons (reqwest client, hickory resolver) are
+    /// owned by the same long-lived runtime that subsequently powers
+    /// `NymVpnService` — keeping ownership consistent and avoiding the
+    /// "singleton bound to dropped runtime" trap documented in
+    /// `nym-vpn-api-client/src/fronted_http_client.rs`.
+    ///
+    /// Cancellation note: dropping the returned future on the Swift side
+    /// cancels the `oneshot::Receiver` but does NOT cancel the in-flight
+    /// fetch on the spawned thread. The fetch runs to completion (bounded by
+    /// network timeouts) and its result is discarded.
+    #[uniffi::constructor]
+    pub async fn new_with_cache_dir(
+        cache_dir: PathBuf,
+        network_name: &str,
+        user_agent: UserAgent,
+    ) -> Result<Self, VpnError> {
+        let network_name = network_name.to_owned();
+
+        #[cfg(target_os = "ios")]
+        {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+
+            std::thread::Builder::new()
+                .name("nym-env-init".into())
+                .stack_size(4 * 1024 * 1024)
+                .spawn(move || {
+                    let result = crate::TOKIO_RUNTIME.block_on(Self::fetch_environment(
+                        cache_dir,
+                        network_name,
+                        user_agent,
+                    ));
+                    let _ = tx.send(result);
+                })
+                .map_err(|err| {
+                    VpnError::internal(format!("failed to spawn env init thread: {err}"))
+                })?;
+
+            rx.await.map_err(|_| {
+                VpnError::internal("env init thread dropped before sending result")
+            })?
+        }
+
+        #[cfg(not(target_os = "ios"))]
+        {
+            Self::fetch_environment(cache_dir, network_name, user_agent).await
+        }
     }
 
     /// Sets up mainnet defaults without making any network calls. This means no system messages or
