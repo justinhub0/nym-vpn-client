@@ -401,6 +401,19 @@ let features: [(Product, Target)] = [
         )
     ),
     (
+        .library(name: "ConnectionStatusFeature", targets: ["ConnectionStatusFeature"]),
+        .target(
+            name: "ConnectionStatusFeature",
+            dependencies: [
+                .target(name: "Components"),
+                .target(name: "ConnectionManagerClient"),
+                tca.1,
+                tunnelStatus.1
+            ],
+            path: "Sources/Features/ConnectionStatus"
+        )
+    ),
+    (
         .library(name: "OneClickFeature", targets: ["OneClickFeature"]),
         .target(
             name: "OneClickFeature",
@@ -426,6 +439,7 @@ let features: [(Product, Target)] = [
                 .target(name: "Components"),
                 .target(name: "ConfigurationManagerClient"),
                 .target(name: "ConnectionManagerClient"),
+                .target(name: "ConnectionStatusFeature"),
                 .target(name: "CredentialsManagerClient"),
                 .target(name: "FeatureFlagsClient"),
                 .target(name: "GatewayManagerClient"),
@@ -513,6 +527,17 @@ let package = Package(
         + persistence.map(\.1)
         + features.map(\.1)
         + [
+            .testTarget(
+                name: "ConnectionStatusFeatureTests",
+                dependencies: [
+                    "ConnectionStatusFeature",
+                    "Components",
+                    .target(name: "ConnectionManagerClient"),
+                    tca.1,
+                    tunnelStatus.1
+                ],
+                path: "Tests/Features/ConnectionStatus"
+            ),
             .testTarget(
                 name: "OneClickFeatureTests",
                 dependencies: [

@@ -4,6 +4,7 @@ import Components
 import ComposableArchitecture
 import ConfigurationManagerClient
 import ConnectionManagerClient
+import ConnectionStatusFeature
 import ConnectionTypes
 import Constants
 import CredentialsManagerClient
@@ -33,6 +34,7 @@ public struct AppFeature {
         var accountSummary: AccountSummary?
         var accountSummaryFetchFailed: Bool = false
         var accountIdentifier: String?
+        var connectionStatus = ConnectionStatusFeature.State()
         var deviceIdentifier: String?
 
         public init() {}
@@ -42,6 +44,7 @@ public struct AppFeature {
         case accountSummaryChanged(AccountSummary?)
         case accountSummaryFetchFailedChanged(Bool)
         case accountIdentifierChanged(String?)
+        case connectionStatus(ConnectionStatusFeature.Action)
         case deviceIdentifierChanged(String?)
         case credentialStatusChanged(Bool)
         case drawerContent(AppDrawerContent.Action)
@@ -58,6 +61,7 @@ public struct AppFeature {
 
     enum SnackbarAction: Equatable {
         case clearPassphrase
+        case reconnect
         case relaunchApp
     }
 
@@ -85,9 +89,33 @@ public struct AppFeature {
     public init() {}
 
     public var body: some ReducerOf<Self> {
+        Scope(state: \.connectionStatus, action: \.connectionStatus) {
+            ConnectionStatusFeature()
+        }
         // swiftlint:disable:next closure_body_length
         Reduce { state, action in
             switch action {
+            case .connectionStatus(.delegate(.connectionFailed(let message))):
+                state.pendingSnackbarAction = .reconnect
+                state.snackbar = NymSnackbarFeature.State(
+                    style: .critical,
+                    title: "connectionError.title".localizedString,
+                    message: message,
+                    actionTitle: "connectionError.tryAgain".localizedString
+                )
+                return .none
+
+            case .connectionStatus(.delegate(.connectionStarted)):
+                // Clear a stale connection-error snackbar when a fresh
+                // connect attempt starts (avoid showing yesterday's error).
+                if state.pendingSnackbarAction == .reconnect {
+                    state.snackbar = nil
+                    state.pendingSnackbarAction = .clearPassphrase
+                }
+                return .none
+
+            case .connectionStatus:
+                return .none
             case .credentialStatusChanged(let imported):
                 if state.drawerContent == nil {
                     state.drawerContent = imported
@@ -228,6 +256,10 @@ public struct AppFeature {
                 case .clearPassphrase:
                     return .send(.drawerContent(.welcome(.destination(
                         .presented(.signIn(.destination(.presented(.passphraseSignIn(.clearPassphraseText)))))))))
+                case .reconnect:
+                    // Route through OneClickFeature so the connect logic is
+                    // identical to the user tapping the Connect button.
+                    return .send(.drawerContent(.oneClick(.connectButtonTapped)))
                 case .relaunchApp:
                     return .run { _ in await relaunchApp() }
                 }

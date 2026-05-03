@@ -329,7 +329,7 @@ private extension OneClickFeatureView {
         ) {
             store.send(.connectButtonTapped)
         }
-        .disabled(store.connectState == .connecting || store.selectionPhase == .selecting)
+        .disabled(store.connectState == .connecting)
     }
 
     private var connectButtonLabel: String {

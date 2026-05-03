@@ -6,6 +6,7 @@ import AutoUpdates
 // import ConfigurationManager
 import ComposableArchitecture
 import ConnectionManager
+import ConnectionTypes
 // import Constants
 import CredentialsManager
 // import DeeplinkManager
@@ -295,11 +296,8 @@ private extension NymVPNDaemonApp {
 
     @ViewBuilder
     func connectionDetails() -> some View {
-        if let entryName = gatewayManager.userFriendlyTitle(with: connectionManager.entryGateway),
-           let exitName = gatewayManager.userFriendlyTitle(with: connectionManager.exitRouter) {
-            let entry = gatewayManager.localizedCountry(with: entryName)?.name ?? entryName
-            let exit = gatewayManager.localizedCountry(with: exitName)?.name ?? exitName
-
+        if let entry = resolvedEntryName(),
+           let exit = resolvedExitName() {
             let statusButtonConfig = StatusButtonConfig(
                 tunnelStatus: connectionManager.currentTunnelStatus,
                 hasInternet: true
@@ -312,5 +310,43 @@ private extension NymVPNDaemonApp {
                 Divider()
             }
         }
+    }
+
+    /// Returns the user-facing name of the gateway the daemon actually
+    /// selected (`connectionInfoData`) when the tunnel is up, falling back
+    /// to the user-selected entry while disconnected/connecting so the
+    /// pre-connect placeholder still resolves to a country.
+    private func resolvedEntryName() -> String? {
+        if connectionManager.currentTunnelStatus == .connected,
+           let entryId = connectionManager.connectionInfoData?.entryGatewayId,
+           let resolved = resolvedGatewayName(forId: entryId, nodeType: .entry) {
+            return resolved
+        }
+        guard let title = gatewayManager.userFriendlyTitle(with: connectionManager.entryGateway) else {
+            return nil
+        }
+        return gatewayManager.localizedCountry(with: title)?.name ?? title
+    }
+
+    private func resolvedExitName() -> String? {
+        if connectionManager.currentTunnelStatus == .connected,
+           let exitId = connectionManager.connectionInfoData?.exitGatewayId,
+           let resolved = resolvedGatewayName(forId: exitId, nodeType: .exit) {
+            return resolved
+        }
+        guard let title = gatewayManager.userFriendlyTitle(with: connectionManager.exitRouter) else {
+            return nil
+        }
+        return gatewayManager.localizedCountry(with: title)?.name ?? title
+    }
+
+    /// Resolves a raw gateway identifier to a country name (or the gateway
+    /// moniker as a last resort) so the menu bar matches the in-app
+    /// "actually connected to" copy.
+    private func resolvedGatewayName(forId id: String, nodeType: NodeType) -> String? {
+        if let country = gatewayManager.country(with: id, nodeType: nodeType)?.name {
+            return country
+        }
+        return gatewayManager.moniker(with: id)
     }
 }

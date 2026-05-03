@@ -13,9 +13,10 @@ public struct SettingsListFeatureView: View {
         ScrollView {
             VStack(spacing: NymSpacing.default) {
                 if let banner = store.expiredSubscriptionBanner {
-                    NymSnackbar(item: banner) {
-                        store.send(.renewNowTapped)
-                    }
+                    NymSnackbar(
+                        item: banner,
+                        onDismiss: { store.send(.renewNowTapped) }
+                    )
                 }
                 accountCard
                 supportCard
@@ -73,8 +74,7 @@ public struct SettingsListFeatureView: View {
 // MARK: - Cards
 
 private extension SettingsListFeatureView {
-    @ViewBuilder
-    var accountCard: some View {
+    @ViewBuilder var accountCard: some View {
         if case .signedIn(let planStatus) = store.credentialState {
             settingsCard {
                 navigationRow(
@@ -228,13 +228,13 @@ private extension SettingsListFeatureView {
         }
     }
 
-    var logOutCard: some View {
-        settingsCard {
-            navigationRow(
-                label: "settings.list.logOut".localizedString,
-                systemImage: "rectangle.portrait.and.arrow.right"
-            ) {
-                store.send(.logOutRowTapped)
+    @ViewBuilder var logOutCard: some View {
+        if case .signedIn = store.credentialState {
+            settingsCard {
+                navigationRow(
+                    label: "settings.list.logOut".localizedString,
+                    systemImage: "rectangle.portrait.and.arrow.right"
+                ) { store.send(.logOutRowTapped) }
             }
         }
     }

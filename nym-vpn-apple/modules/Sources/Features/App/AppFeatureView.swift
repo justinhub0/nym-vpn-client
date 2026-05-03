@@ -2,6 +2,7 @@ import AccountAndDevicesFeature
 import AppSettingsCore
 import Components
 import ComposableArchitecture
+import ConnectionStatusFeature
 import GeneratePassphraseFeature
 import OneClickFeature
 import ProcessingAccountFeature
@@ -15,6 +16,7 @@ import WelcomeFeature
 public struct AppFeatureView: View {
     @Bindable var store: StoreOf<AppFeature>
     @Shared(.currentAppearance) var currentAppearance
+    @Shared(.oneClickSpeedMode) var speedMode
     @Environment(\.colorScheme)
     var colorScheme
 
@@ -27,6 +29,7 @@ public struct AppFeatureView: View {
             ZStack {
                 (colorScheme == .light ? Color(red: 0.835, green: 0.835, blue: 0.835) : Color.Nym.background)
                     .ignoresSafeArea()
+                connectionStatusBackdrop
                 VStack {
                     navigationBar
                     Spacer()
@@ -80,6 +83,27 @@ public struct AppFeatureView: View {
 // MARK: - View helpers
 
 private extension AppFeatureView {
+    /// Centered arc-progress animation, rendered behind the drawer once the
+    /// user is signed in (i.e. drawer content is `.oneClick`). Sits above the
+    /// background color and below the drawer in the ZStack.
+    @ViewBuilder
+    var connectionStatusBackdrop: some View {
+        if store.drawerContent?.is(\.oneClick) == true {
+            ConnectionStatusFeatureView(
+                store: store.scope(state: \.connectionStatus, action: \.connectionStatus)
+            )
+            .onAppear { store.send(.connectionStatus(.setMode(arcMode(for: speedMode)))) }
+            .onChange(of: speedMode) { _, newValue in
+                store.send(.connectionStatus(.setMode(arcMode(for: newValue))))
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private func arcMode(for speed: OneClickFeature.SpeedMode) -> ArcProgressMode {
+        speed == .anonymous ? .anonymous : .fast
+    }
+
     #if os(iOS)
     /// iOS-only full-screen overlay for the anonymous-sign-up flow.
     /// The overlay reaches in via deep store scoping so that the
